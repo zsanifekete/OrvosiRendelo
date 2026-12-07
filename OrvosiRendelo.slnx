@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="OrvosiRendelo.API/OrvosiRendelo.API.csproj" />
+  <Project Path="OrvosiRendelo.Client/OrvosiRendelo.Client.csproj" />
+  <Project Path="OrvosiRendelo.Shared/OrvosiRendelo.Shared.csproj" />
+  <Project Path="OrvosiRendelo.Tests/OrvosiRendelo.Tests.csproj" />
+</Solution>
