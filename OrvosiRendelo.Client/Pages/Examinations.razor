@@ -1,0 +1,365 @@
+﻿@page "/examinations"
+@using System
+@using System.Collections.Generic
+@using System.Linq
+@using Microsoft.AspNetCore.Components
+@using System.Net.Http.Json
+@using OrvosiRendelo.Shared.DTOs.Examinations
+@using OrvosiRendelo.Shared.Enums
+@inject HttpClient Http
+
+<PageTitle>Vizsgálatok | OrvosiRendelő</PageTitle>
+
+<div class="patients-page">
+    <div class="page-heading">
+        <div>
+            <span class="page-eyebrow">BETEGELLÁTÁS</span>
+            <h1>Vizsgálatok</h1>
+            <p>A rendelő vizsgálatainak nyilvántartása és kezelése.</p>
+        </div>
+
+        <button class="btn-primary" @onclick="OpenModal">
+            + Új vizsgálat
+        </button>
+    </div>
+
+    <div class="patient-summary">
+        <div>
+            <span class="summary-label">Összes vizsgálat</span>
+            <strong>@FormatMetric(examinations.Count)</strong>
+        </div>
+        <div>
+            <span class="summary-label">Regisztrálva</span>
+            <strong>@FormatMetric(examinations.Count(x => x.Status == ExaminationStatus.Registered))</strong>
+        </div>
+        <div>
+            <span class="summary-label">Folyamatban</span>
+            <strong>@FormatMetric(examinations.Count(x => x.Status == ExaminationStatus.InProgress))</strong>
+        </div>
+        <div>
+            <span class="summary-label">Megvizsgálva</span>
+            <strong>@FormatMetric(examinations.Count(x => x.Status == ExaminationStatus.Examined))</strong>
+        </div>
+    </div>
+
+    <div class="content-card">
+        <div class="list-toolbar">
+            <div class="search-field">
+                <input type="text"
+                       placeholder="Keresés TAJ-szám alapján..."
+                       @bind="searchTerm"
+                       @bind:event="oninput" />
+            </div>
+
+            <select @bind="statusFilter">
+                <option value="">Minden státusz</option>
+                <option value="Registered">Regisztrálva</option>
+                <option value="InProgress">Folyamatban</option>
+                <option value="Examined">Megvizsgálva</option>
+            </select>
+
+            <select @bind="categoryFilter">
+                <option value="">Minden kategória</option>
+                <option value="General">Általános vizsgálat</option>
+                <option value="Control">Kontrollvizsgálat</option>
+                <option value="Detailed">Részletes vizsgálat</option>
+            </select>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Beteg TAJ</th>
+                        <th>Kategória</th>
+                        <th>Súlyosság</th>
+                        <th>Státusz</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (isLoading)
+                    {
+                        <tr>
+                            <td colspan="4" class="empty-state">Vizsgálatok betöltése...</td>
+                        </tr>
+                    }
+                    else if (!string.IsNullOrEmpty(loadError))
+                    {
+                        <tr>
+                            <td colspan="4" class="empty-state">@loadError</td>
+                        </tr>
+                    }
+                    else if (FilteredExaminations.Any())
+                    {
+                        @foreach (var examination in FilteredExaminations)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@examination.PatientTAJ</strong>
+                                </td>
+                                <td>@GetCategoryName(examination.Category)</td>
+                                <td>
+                                    <span class="severity-badge @GetSeverityClass(examination.Severity)">
+                                        @GetSeverityName(examination.Severity)
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="status-badge @GetStatusClass(examination.Status)">
+                                        @GetStatusName(examination.Status)
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="4">
+                                <div class="empty-state">
+                                    <strong>Nem található vizsgálat</strong>
+                                    <p>Módosítsd a keresési feltételeket, vagy vegyél fel új vizsgálatot.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@if (isModalOpen)
+{
+    <div class="modal-backdrop" @onclick="CloseModal">
+        <div class="patient-modal" @onclick:stopPropagation="true">
+            <div class="modal-heading">
+                <div>
+                    <h2>Új vizsgálat</h2>
+                    <p>Adja meg a vizsgálat alapadatait.</p>
+                </div>
+                <button class="modal-close" @onclick="CloseModal">×</button>
+            </div>
+
+            <div class="patient-form">
+                <div class="form-group form-full-width">
+                    <label>Beteg TAJ-száma *</label>
+                    <input type="text"
+                           placeholder="123-456-789"
+                           @bind="newExamination.PatientTAJ" />
+                </div>
+
+                <div class="form-group form-full-width">
+                    <label>Vizsgálat kategóriája *</label>
+                    <select @bind="newExamination.Category">
+                        <option value="">Válasszon kategóriát</option>
+                        <option value="@ExaminationCategory.General">Általános vizsgálat</option>
+                        <option value="@ExaminationCategory.Control">Kontrollvizsgálat</option>
+                        <option value="@ExaminationCategory.Detailed">Részletes vizsgálat</option>
+                    </select>
+                </div>
+
+                <div class="form-group form-full-width">
+                    <label>Súlyossági szint *</label>
+                    <select @bind="newExamination.Severity">
+                        <option value="">Válasszon súlyossági szintet</option>
+                        <option value="@SeverityLevel.Mild">Enyhe</option>
+                        <option value="@SeverityLevel.Moderate">Közepes</option>
+                        <option value="@SeverityLevel.Urgent">Sürgős</option>
+                    </select>
+                </div>
+
+                <div class="form-group form-full-width">
+                    <label>Lelet</label>
+                    <textarea rows="3"
+                              placeholder="Vizsgálati lelet..."
+                              @bind="newExamination.Report"></textarea>
+                </div>
+
+                <div class="form-group form-full-width">
+                    <label>Felírt gyógyszerek</label>
+                    <textarea rows="2"
+                              placeholder="Felírt gyógyszerek..."
+                              @bind="newExamination.PrescribedMedications"></textarea>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(validationError))
+                {
+                    <div class="form-validation-error form-full-width">
+                        @validationError
+                    </div>
+                }
+
+                <div class="modal-actions form-full-width">
+                    <button class="btn-secondary" @onclick="CloseModal">
+                        Mégse
+                    </button>
+                    <button class="btn-primary" @onclick="AddExamination">
+                        Vizsgálat mentése
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<ExaminationDto> examinations = new();
+
+    private CreateExaminationDto newExamination = new();
+
+    private string searchTerm = string.Empty;
+    private string statusFilter = string.Empty;
+    private string categoryFilter = string.Empty;
+    private string validationError = string.Empty;
+    private string loadError = string.Empty;
+
+    private bool isModalOpen;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            examinations = await Http.GetFromJsonAsync<List<ExaminationDto>>(
+                "api/Examinations") ?? new();
+        }
+        catch (HttpRequestException)
+        {
+            loadError = "A vizsgálatok betöltése nem sikerült. Ellenőrizd, hogy az API fut-e.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private string FormatMetric(int value) =>
+        isLoading || !string.IsNullOrEmpty(loadError)
+            ? "—"
+            : value.ToString();
+
+    private IEnumerable<ExaminationDto> FilteredExaminations =>
+        examinations
+            .Where(x =>
+                string.IsNullOrWhiteSpace(searchTerm) ||
+                x.PatientTAJ.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
+            .Where(x =>
+                string.IsNullOrWhiteSpace(statusFilter) ||
+                x.Status.ToString() == statusFilter)
+            .Where(x =>
+                string.IsNullOrWhiteSpace(categoryFilter) ||
+                x.Category.ToString() == categoryFilter)
+            .OrderBy(x => x.Status)
+            .ThenByDescending(x => x.Severity);
+
+    private void OpenModal()
+    {
+        newExamination = new CreateExaminationDto();
+        validationError = string.Empty;
+        isModalOpen = true;
+    }
+
+    private void CloseModal()
+    {
+        isModalOpen = false;
+        validationError = string.Empty;
+    }
+
+    private async Task AddExamination()
+    {
+        if (string.IsNullOrWhiteSpace(newExamination.PatientTAJ) ||
+            !System.Text.RegularExpressions.Regex.IsMatch(
+                newExamination.PatientTAJ, @"^\d{3}-\d{3}-\d{3}$"))
+        {
+            validationError = "Adj meg egy érvényes, XXX-XXX-XXX formátumú TAJ-számot.";
+            return;
+        }
+
+        if (newExamination.Category is null ||
+            newExamination.Severity is null)
+        {
+            validationError = "Válaszd ki a vizsgálat kategóriáját és súlyossági szintjét.";
+            return;
+        }
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync(
+                "api/Examinations",
+                newExamination);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var createdExamination =
+                    await response.Content.ReadFromJsonAsync<ExaminationDto>();
+
+                if (createdExamination is not null)
+                {
+                    examinations.Add(createdExamination);
+                }
+
+                CloseModal();
+            }
+            else if (response.StatusCode ==
+                     System.Net.HttpStatusCode.NotFound)
+            {
+                validationError =
+                    "A megadott TAJ-számú beteg nem található.";
+            }
+            else
+            {
+                validationError =
+                    "A vizsgálat mentése nem sikerült. Ellenőrizd a megadott adatokat.";
+            }
+        }
+        catch (HttpRequestException)
+        {
+            validationError =
+                "Nem sikerült kapcsolódni a szerverhez.";
+        }
+    }
+
+    private static string GetCategoryName(ExaminationCategory category) =>
+        category switch
+        {
+            ExaminationCategory.General => "Általános vizsgálat",
+            ExaminationCategory.Control => "Kontrollvizsgálat",
+            ExaminationCategory.Detailed => "Részletes vizsgálat",
+            _ => "Ismeretlen"
+        };
+
+    private static string GetSeverityName(SeverityLevel severity) =>
+        severity switch
+        {
+            SeverityLevel.Mild => "Enyhe",
+            SeverityLevel.Moderate => "Közepes",
+            SeverityLevel.Urgent => "Sürgős",
+            _ => "Ismeretlen"
+        };
+
+    private static string GetSeverityClass(SeverityLevel severity) =>
+        severity switch
+        {
+            SeverityLevel.Urgent => "severity-urgent",
+            SeverityLevel.Moderate => "severity-moderate",
+            _ => "severity-mild"
+        };
+
+    private static string GetStatusName(ExaminationStatus status) =>
+        status switch
+        {
+            ExaminationStatus.Registered => "Regisztrálva",
+            ExaminationStatus.InProgress => "Folyamatban",
+            ExaminationStatus.Examined => "Megvizsgálva",
+            _ => "Ismeretlen"
+        };
+
+    private static string GetStatusClass(ExaminationStatus status) =>
+        status switch
+        {
+            ExaminationStatus.Registered => "status-registered",
+            ExaminationStatus.InProgress => "status-in-progress",
+            ExaminationStatus.Examined => "status-examined",
+            _ => string.Empty
+        };
+}

@@ -1,0 +1,214 @@
+﻿@page "/waiting-time"
+@using System
+@using System.Collections.Generic
+@using System.Linq
+@using System.Net.Http.Json
+@using OrvosiRendelo.Shared.DTOs.Examinations
+@using OrvosiRendelo.Shared.Enums
+@inject HttpClient Http
+
+<PageTitle>Várakozási idő | OrvosiRendelő</PageTitle>
+
+<div class="patients-page waiting-page">
+    <div class="page-heading">
+        <div>
+            <span class="page-eyebrow">BETEGELLÁTÁS</span>
+            <h1>Várakozási idő</h1>
+            <p>A rendelőben várakozó betegek és a becsült várakozási idők áttekintése.</p>
+        </div>
+    </div>
+
+    <div class="patient-summary">
+        <div>
+            <span class="summary-label">Várakozó betegek</span>
+            <strong>@FormatMetric(waitingPatients.Count)</strong>
+        </div>
+        <div>
+            <span class="summary-label">Átlagos várakozás</span>
+            <strong>@FormatMetric(AverageWaitingTime) perc</strong>
+        </div>
+        <div>
+            <span class="summary-label">Sürgős esetek</span>
+            <strong>@FormatMetric(waitingPatients.Count(x => x.Severity == SeverityLevel.Urgent))</strong>
+        </div>
+        <div>
+            <span class="summary-label">Leghosszabb várakozás</span>
+            <strong>@FormatMetric(LongestWaitingTime) perc</strong>
+        </div>
+    </div>
+
+    <div class="waiting-highlight">
+        <div>
+            <span class="waiting-highlight-label">Aktuális várólista</span>
+            <h2>@FormatMetric(waitingPatients.Count) beteg várakozik</h2>
+            <p>A becsült várakozási idők tájékoztató jellegűek.</p>
+        </div>
+        <div class="waiting-highlight-icon">◷</div>
+    </div>
+
+    <div class="content-card">
+        <div class="list-toolbar">
+            <div>
+                <h2>Várakozó betegek</h2>
+                <p>A még meg nem vizsgált betegek listája.</p>
+            </div>
+
+            <select @bind="severityFilter">
+                <option value="">Minden súlyossági szint</option>
+                <option value="Mild">Enyhe</option>
+                <option value="Moderate">Közepes</option>
+                <option value="Urgent">Sürgős</option>
+            </select>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Beteg TAJ</th>
+                        <th>Vizsgálat</th>
+                        <th>Súlyosság</th>
+                        <th>Becsült várakozás</th>
+                        <th>Állapot</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (isLoading)
+                    {
+                        <tr>
+                            <td colspan="5" class="empty-state">Várólista betöltése...</td>
+                        </tr>
+                    }
+                    else if (!string.IsNullOrEmpty(loadError))
+                    {
+                        <tr>
+                            <td colspan="5" class="empty-state">@loadError</td>
+                        </tr>
+                    }
+                    else if (FilteredPatients.Any())
+                    {
+                        @foreach (var patient in FilteredPatients)
+                        {
+                            <tr>
+                                <td><strong>@patient.PatientTAJ</strong></td>
+                                <td>@GetCategoryName(patient.Category)</td>
+                                <td>
+                                    <span class="severity-badge @GetSeverityClass(patient.Severity)">
+                                        @GetSeverityName(patient.Severity)
+                                    </span>
+                                </td>
+                                <td>
+                                    <strong>@patient.EstimatedWaitingTime perc</strong>
+                                </td>
+                                <td>
+                                    <span class="status-badge status-registered">
+                                        Várakozik
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5">
+                                <div class="empty-state">
+                                    <strong>Nincs találat</strong>
+                                    <p>Nem található beteg a kiválasztott szűrési feltételekkel.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string severityFilter = string.Empty;
+    private string loadError = string.Empty;
+    private bool isLoading = true;
+    private List<ExaminationDto> waitingPatients = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var examinations =
+                await Http.GetFromJsonAsync<List<ExaminationDto>>(
+                    "api/Examinations") ?? new();
+
+            waitingPatients = examinations
+                .Where(examination =>
+                    examination.Status == ExaminationStatus.Registered)
+                .ToList();
+
+            await Task.WhenAll(waitingPatients.Select(async examination =>
+            {
+                examination.EstimatedWaitingTime =
+                    await Http.GetFromJsonAsync<int>(
+                        $"api/Examinations/{examination.Id}/waiting-time");
+            }));
+        }
+        catch (HttpRequestException)
+        {
+            loadError = "A várólista betöltése nem sikerült. Ellenőrizd, hogy az API fut-e.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private string FormatMetric(int value) =>
+        isLoading || !string.IsNullOrEmpty(loadError)
+            ? "—"
+            : value.ToString();
+
+    private int AverageWaitingTime =>
+        waitingPatients.Count == 0
+            ? 0
+            : (int)Math.Round(
+                waitingPatients.Average(x => x.EstimatedWaitingTime));
+
+    private int LongestWaitingTime =>
+        waitingPatients.Count == 0
+            ? 0
+            : (int)waitingPatients.Max(x => x.EstimatedWaitingTime);
+
+    private IEnumerable<ExaminationDto> FilteredPatients =>
+        waitingPatients
+            .Where(x =>
+                string.IsNullOrWhiteSpace(severityFilter) ||
+                x.Severity.ToString() == severityFilter)
+            .OrderByDescending(x => x.Severity)
+            .ThenBy(x => x.Id);
+
+    private static string GetCategoryName(ExaminationCategory category) =>
+        category switch
+        {
+            ExaminationCategory.General => "Általános vizsgálat",
+            ExaminationCategory.Control => "Kontrollvizsgálat",
+            ExaminationCategory.Detailed => "Részletes vizsgálat",
+            _ => "Ismeretlen"
+        };
+
+    private static string GetSeverityName(SeverityLevel severity) =>
+        severity switch
+        {
+            SeverityLevel.Mild => "Enyhe",
+            SeverityLevel.Moderate => "Közepes",
+            SeverityLevel.Urgent => "Sürgős",
+            _ => "Ismeretlen"
+        };
+
+    private static string GetSeverityClass(SeverityLevel severity) =>
+        severity switch
+        {
+            SeverityLevel.Urgent => "severity-urgent",
+            SeverityLevel.Moderate => "severity-moderate",
+            _ => "severity-mild"
+        };
+
+}

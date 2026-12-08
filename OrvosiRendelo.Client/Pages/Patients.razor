@@ -1,0 +1,373 @@
+﻿
+@page "/patients"
+
+@using System
+@using System.Collections.Generic
+@using System.Globalization
+@using System.Linq
+@using Microsoft.AspNetCore.Components
+@using OrvosiRendelo.Shared.DTOs.Patients
+@using System.Net.Http.Json
+@inject HttpClient Http
+
+<PageTitle>Betegek | OrvosiRendelő</PageTitle>
+
+<div class="page-container patients-page">
+
+    <div class="page-heading">
+        <div>
+            <span class="eyebrow">BETEGNYILVÁNTARTÁS</span>
+            <h1>Betegek</h1>
+            <p>A rendelőben nyilvántartott betegek kezelése.</p>
+        </div>
+
+        <button type="button" class="btn-primary" @onclick="OpenNewPatientForm">
+            + Új beteg
+        </button>
+    </div>
+
+    <div class="patient-summary">
+        <div>
+            <span class="summary-label">Összes beteg</span>
+            <strong>@patients.Count</strong>
+        </div>
+
+        <div>
+            <span class="summary-label">Találatok</span>
+            <strong>@FilteredPatients.Count</strong>
+        </div>
+    </div>
+
+    <section class="content-card">
+
+        <div class="list-toolbar">
+            <div>
+                <h2>Beteglista</h2>
+                <p>Keress név vagy TAJ-szám alapján.</p>
+            </div>
+
+            <div class="search-field">
+                <input type="text"
+                       placeholder="Keresés..."
+                       @bind="searchTerm"
+                       @bind:event="oninput" />
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Beteg neve</th>
+                        <th>TAJ-szám</th>
+                        <th>Születési dátum</th>
+                        <th>Telefonszám</th>
+                        <th>Lakcím</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (isLoading)
+                    {
+                        <tr>
+                            <td colspan="5" class="empty-state">
+                                Betegek betöltése...
+                            </td>
+                        </tr>
+                    }
+                    else if (!string.IsNullOrEmpty(loadError))
+                    {
+                        <tr>
+                            <td colspan="5" class="empty-state">
+                                @loadError
+                            </td>
+                        </tr>
+                    }
+                    else if (FilteredPatients.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="5" class="empty-state">
+                                Nincs a keresésnek megfelelő beteg.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var patient in FilteredPatients)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="patient-name-cell">
+                                        <span class="patient-avatar">
+                                            @GetInitials(patient.Name)
+                                        </span>
+                                        <strong>@patient.Name</strong>
+                                    </div>
+                                </td>
+                                <td>@patient.TAJ</td>
+                                <td>
+                                    @patient.BirthDate.ToString("yyyy. MM. dd.")
+                                    <span class="patient-age">
+                                        (@CalculateAge(patient.BirthDate) éves)
+                                    </span>
+                                </td>
+                                <td>@patient.PhoneNumber</td>
+                                <td>@patient.Address</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+    </section>
+
+    @if (showNewPatientForm)
+    {
+        <div class="modal-backdrop" @onclick="CloseNewPatientForm">
+
+            <section class="patient-modal" @onclick:stopPropagation="true">
+
+                <div class="modal-heading">
+                    <div>
+                        <span class="eyebrow">BETEGNYILVÁNTARTÁS</span>
+                        <h2>Új beteg felvétele</h2>
+                    </div>
+
+                    <button type="button"
+                            class="modal-close"
+                            @onclick="CloseNewPatientForm">
+                        ×
+                    </button>
+                </div>
+
+                <div class="patient-form">
+
+                    <label>
+                        Teljes név
+                        <input type="text"
+                               @bind="newPatient.Name"
+                               placeholder="Beteg neve" />
+                    </label>
+
+                    <label>
+                        TAJ-szám
+                        <input type="text"
+                               @bind="newPatient.TAJ"
+                               placeholder="123-456-789" />
+                    </label>
+
+                    <label>
+                        Születési dátum
+                        <input type="date"
+                               value="@birthDateText"
+                               @onchange="HandleBirthDateChanged" />
+                    </label>
+
+                    <label>
+                        Telefonszám
+                        <input type="text"
+                               @bind="newPatient.PhoneNumber"
+                               placeholder="+36 30 123 4567" />
+                    </label>
+
+                    <label class="form-full-width">
+                        Lakcím
+                        <input type="text"
+                               @bind="newPatient.Address"
+                               placeholder="Település, utca, házszám" />
+                    </label>
+
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(validationMessage))
+                {
+                    <p class="form-validation-error">
+                        @validationMessage
+                    </p>
+                }
+
+                <div class="modal-actions">
+                    <button type="button"
+                            class="btn-secondary"
+                            @onclick="CloseNewPatientForm">
+                        Mégse
+                    </button>
+
+                    <button type="button"
+                            class="btn-primary"
+                            @onclick="AddPatient">
+                        Beteg mentése
+                    </button>
+                </div>
+
+            </section>
+        </div>
+    }
+
+</div>
+
+
+@code {
+    private string searchTerm = string.Empty;
+    private string birthDateText = string.Empty;
+    private string validationMessage = string.Empty;
+    private string loadError = string.Empty;
+
+    private bool showNewPatientForm;
+    private bool isLoading = true;
+
+    private CreatePatientDto newPatient = new();
+    private List<PatientDto> patients = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            patients = await Http.GetFromJsonAsync<List<PatientDto>>(
+                "api/Patients") ?? new();
+        }
+        catch (HttpRequestException)
+        {
+            loadError = "A betegek betöltése nem sikerült. Ellenőrizd, hogy az API fut-e.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private List<PatientDto> FilteredPatients =>
+        patients
+            .Where(patient =>
+                string.IsNullOrWhiteSpace(searchTerm) ||
+                patient.Name.Contains(
+                    searchTerm,
+                    StringComparison.OrdinalIgnoreCase) ||
+                patient.TAJ.Contains(
+                    searchTerm,
+                    StringComparison.OrdinalIgnoreCase))
+            .OrderBy(patient => patient.Name)
+            .ToList();
+
+    private void OpenNewPatientForm()
+    {
+        newPatient = new CreatePatientDto();
+        birthDateText = string.Empty;
+        validationMessage = string.Empty;
+        showNewPatientForm = true;
+    }
+
+    private void CloseNewPatientForm()
+    {
+        showNewPatientForm = false;
+    }
+
+    private void HandleBirthDateChanged(ChangeEventArgs args)
+    {
+        birthDateText = args.Value?.ToString() ?? string.Empty;
+
+        if (DateTime.TryParseExact(
+            birthDateText,
+            "yyyy-MM-dd",
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out var parsedDate))
+        {
+            newPatient.BirthDate = parsedDate;
+        }
+        else
+        {
+            newPatient.BirthDate = null;
+        }
+    }
+
+    private async Task AddPatient()
+    {
+        validationMessage = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(newPatient.Name) ||
+            string.IsNullOrWhiteSpace(newPatient.TAJ) ||
+            string.IsNullOrWhiteSpace(newPatient.PhoneNumber) ||
+            string.IsNullOrWhiteSpace(newPatient.Address) ||
+            !newPatient.BirthDate.HasValue)
+        {
+            validationMessage = "Minden mező kitöltése kötelező.";
+            return;
+        }
+
+        if (newPatient.BirthDate.Value.Date > DateTime.Today)
+        {
+            validationMessage = "A születési dátum nem lehet jövőbeli.";
+            return;
+        }
+
+        if (patients.Any(patient =>
+            patient.TAJ == newPatient.TAJ.Trim()))
+        {
+            validationMessage = "Ezzel a TAJ-számmal már szerepel beteg a listában.";
+            return;
+        }
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync(
+                "api/Patients",
+                newPatient);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var createdPatient =
+                    await response.Content.ReadFromJsonAsync<PatientDto>();
+
+                if (createdPatient is not null)
+                {
+                    patients.Add(createdPatient);
+                }
+
+                CloseNewPatientForm();
+            }
+            else if (response.StatusCode ==
+                     System.Net.HttpStatusCode.Conflict)
+            {
+                validationMessage =
+                    "Ezzel a TAJ-számmal már szerepel beteg az adatbázisban.";
+            }
+            else
+            {
+                validationMessage =
+                    "A beteg mentése nem sikerült. Ellenőrizd a megadott adatokat.";
+            }
+        }
+        catch (HttpRequestException)
+        {
+            validationMessage =
+                "Nem sikerült kapcsolódni a szerverhez.";
+        }
+    }
+
+    private static int CalculateAge(DateTime birthDate)
+    {
+        var today = DateTime.Today;
+        var age = today.Year - birthDate.Year;
+
+        if (birthDate.Date > today.AddYears(-age))
+        {
+            age--;
+        }
+
+        return age;
+    }
+
+    private static string GetInitials(string name)
+    {
+        return string.Join(
+            "",
+            name.Split(
+                ' ',
+                StringSplitOptions.RemoveEmptyEntries)
+                .Take(2)
+                .Select(part => char.ToUpperInvariant(part[0]))
+        );
+    }
+}
