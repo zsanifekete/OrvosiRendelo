@@ -335,4 +335,41 @@ public class ExaminationServiceTests
             () => service.UpdateAsync(999, dto));
     }
 
+
+    [Fact]
+    public async Task DeleteAsync_WhenExaminationExists_DeletesExamination()
+    {
+        await using var context = TestDbContextFactory.Create();
+
+        var examination = new Examination
+        {
+            PatientTAJ = "123-456-789",
+            Category = ExaminationCategory.General,
+            Severity = SeverityLevel.Mild,
+            Status = ExaminationStatus.Registered
+        };
+
+        context.Examinations.Add(examination);
+        await context.SaveChangesAsync();
+
+        var service = new ExaminationService(context);
+
+        await service.DeleteAsync(examination.Id);
+
+        Assert.Empty(context.Examinations);
+    }
+
+
+    [Fact]
+    public async Task DeleteAsync_WhenExaminationDoesNotExist_ThrowsExaminationNotFoundException()
+    {
+        await using var context = TestDbContextFactory.Create();
+
+        var service = new ExaminationService(context);
+
+        await Assert.ThrowsAsync<ExaminationNotFoundException>(
+            () => service.DeleteAsync(999));
+    }
+
+
 }
