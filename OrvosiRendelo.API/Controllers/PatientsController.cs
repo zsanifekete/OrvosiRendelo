@@ -23,4 +23,15 @@ public class PatientsController(IPatientService patientService) : ControllerBase
 
         return Ok(patient);
     }
+
+    [HttpPost]
+    public async Task<ActionResult<PatientDto>> Create(CreatePatientDto dto)
+    {
+        var patient = await patientService.CreateAsync(dto);
+
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = patient.Id },
+            patient);
+    }
 }
