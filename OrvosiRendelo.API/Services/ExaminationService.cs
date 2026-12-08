@@ -167,8 +167,68 @@ public class ExaminationService(ApplicationDbContext context)
         await context.SaveChangesAsync();
     }
 
-    public Task<int> GetEstimatedWaitingTimeAsync(int id)
+
+    public async Task<int> GetEstimatedWaitingTimeAsync(int id)
     {
-        throw new NotImplementedException();
+        var examination = await context.Examinations
+            .AsNoTracking()
+            .FirstOrDefaultAsync(examination => examination.Id == id);
+
+        if (examination is null)
+        {
+            throw new ExaminationNotFoundException(id);
+        }
+
+        if (examination.Status == ExaminationStatus.Examined)
+        {
+            return 0;
+        }
+
+        var activeExaminationCount = await context.Examinations
+            .CountAsync(examination =>
+                examination.Status != ExaminationStatus.Examined);
+
+        var baseWaitingTime = GetBaseWaitingTime(examination.Category);
+        var severityMultiplier = GetSeverityMultiplier(examination.Severity);
+        var workloadMultiplier = GetWorkloadMultiplier(activeExaminationCount);
+
+        var estimatedWaitingTime =
+            baseWaitingTime * severityMultiplier * workloadMultiplier;
+
+        return (int)Math.Ceiling(estimatedWaitingTime);
+    }
+
+
+    private static double GetWorkloadMultiplier(int activeExaminationCount)
+    {
+        return activeExaminationCount switch
+        {
+            <= 2 => 1.0,
+            <= 5 => 1.2,
+            <= 7 => 1.4,
+            _ => 2.0
+        };
+    }
+
+    private static int GetBaseWaitingTime(ExaminationCategory category)
+    {
+        return category switch
+        {
+            ExaminationCategory.General => 15,
+            ExaminationCategory.Control => 10,
+            ExaminationCategory.Detailed => 30,
+            _ => throw new ArgumentOutOfRangeException(nameof(category))
+        };
+    }
+
+    private static double GetSeverityMultiplier(SeverityLevel severity)
+    {
+        return severity switch
+        {
+            SeverityLevel.Mild => 1.0,
+            SeverityLevel.Moderate => 0.75,
+            SeverityLevel.Urgent => 0.25,
+            _ => throw new ArgumentOutOfRangeException(nameof(severity))
+        };
     }
 }
