@@ -5,6 +5,8 @@ using OrvosiRendelo.API.Services;
 using OrvosiRendelo.Shared.Enums;
 using OrvosiRendelo.Tests.TestHelpers;
 using Xunit;
+using Microsoft.EntityFrameworkCore;
+using OrvosiRendelo.Shared.DTOs.Examinations;
 
 namespace OrvosiRendelo.Tests.Services;
 
@@ -212,6 +214,69 @@ public class ExaminationServiceTests
 
         await Assert.ThrowsAsync<ExaminationNotFoundException>(
             () => service.GetByIdAsync(999));
+    }
+
+
+    [Fact]
+    public async Task CreateAsync_WhenExaminationIsValid_CreatesExamination()
+    {
+        await using var context = TestDbContextFactory.Create();
+
+        var patient = new Patient
+        {
+            TAJ = "123-456-789",
+            Name = "Teszt Elek",
+            PhoneNumber = "+36301234567",
+            BirthDate = new DateTime(1995, 5, 15),
+            Address = "4024 Debrecen, Teszt utca 10."
+        };
+
+        context.Patients.Add(patient);
+        await context.SaveChangesAsync();
+
+        var dto = new OrvosiRendelo.Shared.DTOs.Examinations.CreateExaminationDto
+        {
+            PatientTAJ = patient.TAJ,
+            Category = ExaminationCategory.General,
+            Severity = SeverityLevel.Moderate,
+            Report = "Kezdeti vizsgálati megjegyzés.",
+            PrescribedMedications = "Gyógyszer A"
+        };
+
+        var service = new ExaminationService(context);
+
+        var result = await service.CreateAsync(dto);
+
+        Assert.True(result.Id > 0);
+        Assert.Equal(patient.TAJ, result.PatientTAJ);
+        Assert.Equal(ExaminationCategory.General, result.Category);
+        Assert.Equal(SeverityLevel.Moderate, result.Severity);
+        Assert.Equal("Kezdeti vizsgálati megjegyzés.", result.Report);
+        Assert.Equal(ExaminationStatus.Registered, result.Status);
+        Assert.Equal("Gyógyszer A", result.PrescribedMedications);
+
+        Assert.Equal(1, await context.Examinations.CountAsync());
+    }
+
+
+    [Fact]
+    public async Task CreateAsync_WhenPatientDoesNotExist_ThrowsPatientForExaminationNotFoundException()
+    {
+        await using var context = TestDbContextFactory.Create();
+
+        var dto = new OrvosiRendelo.Shared.DTOs.Examinations.CreateExaminationDto
+        {
+            PatientTAJ = "123-456-789",
+            Category = ExaminationCategory.General,
+            Severity = SeverityLevel.Mild
+        };
+
+        var service = new ExaminationService(context);
+
+        await Assert.ThrowsAsync<PatientForExaminationNotFoundException>(
+            () => service.CreateAsync(dto));
+
+        Assert.Empty(context.Examinations);
     }
 
 
