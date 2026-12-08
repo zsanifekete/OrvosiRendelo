@@ -371,5 +371,136 @@ public class ExaminationServiceTests
             () => service.DeleteAsync(999));
     }
 
+    [Fact]
+    public async Task UpdateStatusAsync_WhenRegisteredAndNextStatusIsInProgress_UpdatesStatus()
+    {
+        await using var context = TestDbContextFactory.Create();
+
+        var examination = new Examination
+        {
+            PatientTAJ = "123-456-789",
+            Category = ExaminationCategory.General,
+            Severity = SeverityLevel.Mild,
+            Status = ExaminationStatus.Registered
+        };
+
+        context.Examinations.Add(examination);
+        await context.SaveChangesAsync();
+
+        var dto = new UpdateExaminationStatusDto
+        {
+            Status = ExaminationStatus.InProgress
+        };
+
+        var service = new ExaminationService(context);
+
+        await service.UpdateStatusAsync(examination.Id, dto);
+
+        Assert.Equal(ExaminationStatus.InProgress, examination.Status);
+    }
+
+    [Fact]
+    public async Task UpdateStatusAsync_WhenInProgressAndReportExists_UpdatesStatusToExamined()
+    {
+        await using var context = TestDbContextFactory.Create();
+
+        var examination = new Examination
+        {
+            PatientTAJ = "123-456-789",
+            Category = ExaminationCategory.General,
+            Severity = SeverityLevel.Mild,
+            Report = "A vizsgálat sikeresen lezárult.",
+            Status = ExaminationStatus.InProgress
+        };
+
+        context.Examinations.Add(examination);
+        await context.SaveChangesAsync();
+
+        var dto = new UpdateExaminationStatusDto
+        {
+            Status = ExaminationStatus.Examined
+        };
+
+        var service = new ExaminationService(context);
+
+        await service.UpdateStatusAsync(examination.Id, dto);
+
+        Assert.Equal(ExaminationStatus.Examined, examination.Status);
+    }
+
+    [Fact]
+    public async Task UpdateStatusAsync_WhenReportIsMissing_ThrowsExaminationReportRequiredException()
+    {
+        await using var context = TestDbContextFactory.Create();
+
+        var examination = new Examination
+        {
+            PatientTAJ = "123-456-789",
+            Category = ExaminationCategory.General,
+            Severity = SeverityLevel.Mild,
+            Status = ExaminationStatus.InProgress
+        };
+
+        context.Examinations.Add(examination);
+        await context.SaveChangesAsync();
+
+        var dto = new UpdateExaminationStatusDto
+        {
+            Status = ExaminationStatus.Examined
+        };
+
+        var service = new ExaminationService(context);
+
+        await Assert.ThrowsAsync<ExaminationReportRequiredException>(
+            () => service.UpdateStatusAsync(examination.Id, dto));
+
+        Assert.Equal(ExaminationStatus.InProgress, examination.Status);
+    }
+
+    [Fact]
+    public async Task UpdateStatusAsync_WhenStatusTransitionIsInvalid_ThrowsInvalidExaminationStatusTransitionException()
+    {
+        await using var context = TestDbContextFactory.Create();
+
+        var examination = new Examination
+        {
+            PatientTAJ = "123-456-789",
+            Category = ExaminationCategory.General,
+            Severity = SeverityLevel.Mild,
+            Status = ExaminationStatus.Registered
+        };
+
+        context.Examinations.Add(examination);
+        await context.SaveChangesAsync();
+
+        var dto = new UpdateExaminationStatusDto
+        {
+            Status = ExaminationStatus.Examined
+        };
+
+        var service = new ExaminationService(context);
+
+        await Assert.ThrowsAsync<InvalidExaminationStatusTransitionException>(
+            () => service.UpdateStatusAsync(examination.Id, dto));
+
+        Assert.Equal(ExaminationStatus.Registered, examination.Status);
+    }
+
+    [Fact]
+    public async Task UpdateStatusAsync_WhenExaminationDoesNotExist_ThrowsExaminationNotFoundException()
+    {
+        await using var context = TestDbContextFactory.Create();
+
+        var dto = new UpdateExaminationStatusDto
+        {
+            Status = ExaminationStatus.InProgress
+        };
+
+        var service = new ExaminationService(context);
+
+        await Assert.ThrowsAsync<ExaminationNotFoundException>(
+            () => service.UpdateStatusAsync(999, dto));
+    }
+
 
 }
