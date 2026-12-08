@@ -7,8 +7,7 @@
 @using System.Linq
 @using Microsoft.AspNetCore.Components
 @using OrvosiRendelo.Shared.DTOs.Patients
-@using System.Net.Http.Json
-@inject HttpClient Http
+@inject ApiClient Api
 
 <PageTitle>Betegek | OrvosiRendelő</PageTitle>
 
@@ -285,12 +284,11 @@
     {
         try
         {
-            patients = await Http.GetFromJsonAsync<List<PatientDto>>(
-                "api/Patients") ?? new();
+            patients = await Api.GetAsync<List<PatientDto>>("api/Patients");
         }
-        catch (HttpRequestException)
+        catch (ApiException exception)
         {
-            loadError = "A betegek betöltése nem sikerült. Ellenőrizd, hogy az API fut-e.";
+            loadError = exception.Message;
         }
         finally
         {
@@ -432,76 +430,54 @@
 
         try
         {
-            using var response = editingPatient is null
-                ? await Http.PostAsJsonAsync("api/Patients", patientForm)
-                : await Http.PutAsJsonAsync(
-                    $"api/Patients/{editingPatient.Id}",
-                    new UpdatePatientDto
-                    {
-                        Name = patientForm.Name,
-                        PhoneNumber = patientForm.PhoneNumber,
-                        BirthDate = patientForm.BirthDate,
-                        Address = patientForm.Address
-                    });
+            PatientDto savedPatient;
 
-            if (response.IsSuccessStatusCode)
+            if (editingPatient is null)
             {
-                var savedPatient =
-                    await response.Content.ReadFromJsonAsync<PatientDto>();
-
-                if (savedPatient is null)
-                {
-                    validationMessage =
-                        "A szerver nem adott vissza betegadatokat.";
-                    return;
-                }
-
-                if (editingPatient is null)
-                {
-                    patients.Add(savedPatient);
-                }
-                else
-                {
-                    var patientIndex = patients.FindIndex(
-                        patient => patient.Id == savedPatient.Id);
-
-                    if (patientIndex >= 0)
-                    {
-                        patients[patientIndex] = savedPatient;
-                    }
-                    else
-                    {
-                        patients.Add(savedPatient);
-                    }
-                }
-
-                showPatientForm = false;
-                editingPatient = null;
+                savedPatient =
+                    await Api.PostAsync<CreatePatientDto, PatientDto>(
+                        "api/Patients",
+                        patientForm);
             }
             else
             {
-                validationMessage = response.StatusCode switch
-                {
-                    System.Net.HttpStatusCode.Conflict =>
-                        "Ezzel a TAJ-számmal már szerepel beteg az adatbázisban.",
-                    System.Net.HttpStatusCode.NotFound =>
-                        "A beteg már nem található az adatbázisban.",
-                    System.Net.HttpStatusCode.BadRequest =>
-                        "Ellenőrizd a megadott adatokat.",
-                    _ =>
-                        $"A beteg mentése nem sikerült (HTTP {(int)response.StatusCode})."
-                };
+                savedPatient =
+                    await Api.PutAsync<UpdatePatientDto, PatientDto>(
+                        $"api/Patients/{editingPatient.Id}",
+                        new UpdatePatientDto
+                        {
+                            Name = patientForm.Name,
+                            PhoneNumber = patientForm.PhoneNumber,
+                            BirthDate = patientForm.BirthDate,
+                            Address = patientForm.Address
+                        });
             }
+
+            if (editingPatient is null)
+            {
+                patients.Add(savedPatient);
+            }
+            else
+            {
+                var patientIndex = patients.FindIndex(
+                    patient => patient.Id == savedPatient.Id);
+
+                if (patientIndex >= 0)
+                {
+                    patients[patientIndex] = savedPatient;
+                }
+                else
+                {
+                    patients.Add(savedPatient);
+                }
+            }
+
+            showPatientForm = false;
+            editingPatient = null;
         }
-        catch (HttpRequestException)
+        catch (ApiException exception)
         {
-            validationMessage =
-                "Nem sikerült kapcsolódni a szerverhez.";
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            validationMessage =
-                "A szerver válasza nem értelmezhető.";
+            validationMessage = exception.Message;
         }
         finally
         {
@@ -521,31 +497,14 @@
 
         try
         {
-            using var response = await Http.DeleteAsync(
-                $"api/Patients/{patientToDelete.Id}");
-
-            if (response.IsSuccessStatusCode)
-            {
-                patients.RemoveAll(
-                    patient => patient.Id == patientToDelete.Id);
-                patientToDelete = null;
-            }
-            else
-            {
-                deleteError = response.StatusCode switch
-                {
-                    System.Net.HttpStatusCode.Conflict =>
-                        "A beteg nem törölhető, mert vizsgálatok tartoznak hozzá.",
-                    System.Net.HttpStatusCode.NotFound =>
-                        "A beteg már nem található az adatbázisban.",
-                    _ =>
-                        $"A beteg törlése nem sikerült (HTTP {(int)response.StatusCode})."
-                };
-            }
+            await Api.DeleteAsync($"api/Patients/{patientToDelete.Id}");
+            patients.RemoveAll(
+                patient => patient.Id == patientToDelete.Id);
+            patientToDelete = null;
         }
-        catch (HttpRequestException)
+        catch (ApiException exception)
         {
-            deleteError = "Nem sikerült kapcsolódni a szerverhez.";
+            deleteError = exception.Message;
         }
         finally
         {

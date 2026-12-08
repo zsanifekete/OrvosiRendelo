@@ -2,10 +2,9 @@
 @using System
 @using System.Collections.Generic
 @using System.Linq
-@using System.Net.Http.Json
 @using OrvosiRendelo.Shared.DTOs.Examinations
 @using OrvosiRendelo.Shared.Enums
-@inject HttpClient Http
+@inject ApiClient Api
 
 <PageTitle>Várakozási idő | OrvosiRendelő</PageTitle>
 
@@ -136,8 +135,8 @@
         try
         {
             var examinations =
-                await Http.GetFromJsonAsync<List<ExaminationDto>>(
-                    "api/Examinations") ?? new();
+                await Api.GetAsync<List<ExaminationDto>>(
+                    "api/Examinations");
 
             waitingPatients = examinations
                 .Where(examination =>
@@ -147,13 +146,13 @@
             await Task.WhenAll(waitingPatients.Select(async examination =>
             {
                 examination.EstimatedWaitingTime =
-                    await Http.GetFromJsonAsync<int>(
+                    await Api.GetAsync<int>(
                         $"api/Examinations/{examination.Id}/waiting-time");
             }));
         }
-        catch (HttpRequestException)
+        catch (ApiException exception)
         {
-            loadError = "A várólista betöltése nem sikerült. Ellenőrizd, hogy az API fut-e.";
+            loadError = exception.Message;
         }
         finally
         {

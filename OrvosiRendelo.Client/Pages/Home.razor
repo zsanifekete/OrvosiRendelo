@@ -2,11 +2,10 @@
 @using System.Collections.Generic
 @using System.Globalization
 @using System.Linq
-@using System.Net.Http.Json
 @using OrvosiRendelo.Shared.DTOs.Examinations
 @using OrvosiRendelo.Shared.DTOs.Patients
 @using OrvosiRendelo.Shared.Enums
-@inject HttpClient Http
+@inject ApiClient Api
 
 <PageTitle>Áttekintés | OrvosiRendelő</PageTitle>
 
@@ -241,19 +240,18 @@
     {
         try
         {
-            var patientsTask =
-                Http.GetFromJsonAsync<List<PatientDto>>("api/Patients");
+            var patientsTask = Api.GetAsync<List<PatientDto>>("api/Patients");
             var examinationsTask =
-                Http.GetFromJsonAsync<List<ExaminationDto>>("api/Examinations");
+                Api.GetAsync<List<ExaminationDto>>("api/Examinations");
 
             await Task.WhenAll(patientsTask, examinationsTask);
 
-            patients = await patientsTask ?? new();
-            examinations = await examinationsTask ?? new();
+            patients = await patientsTask;
+            examinations = await examinationsTask;
         }
-        catch (HttpRequestException)
+        catch (ApiException exception)
         {
-            loadError = "Az áttekintő adatok betöltése nem sikerült. Ellenőrizd, hogy az API fut-e.";
+            loadError = exception.Message;
         }
         finally
         {

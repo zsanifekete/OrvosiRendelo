@@ -3,10 +3,9 @@
 @using System.Collections.Generic
 @using System.Linq
 @using Microsoft.AspNetCore.Components
-@using System.Net.Http.Json
 @using OrvosiRendelo.Shared.DTOs.Examinations
 @using OrvosiRendelo.Shared.Enums
-@inject HttpClient Http
+@inject ApiClient Api
 
 <PageTitle>Vizsgálatok | OrvosiRendelő</PageTitle>
 
@@ -74,19 +73,20 @@
                         <th>Kategória</th>
                         <th>Súlyosság</th>
                         <th>Státusz</th>
+                        <th>Műveletek</th>
                     </tr>
                 </thead>
                 <tbody>
                     @if (isLoading)
                     {
                         <tr>
-                            <td colspan="4" class="empty-state">Vizsgálatok betöltése...</td>
+                            <td colspan="5" class="empty-state">Vizsgálatok betöltése...</td>
                         </tr>
                     }
                     else if (!string.IsNullOrEmpty(loadError))
                     {
                         <tr>
-                            <td colspan="4" class="empty-state">@loadError</td>
+                            <td colspan="5" class="empty-state">@loadError</td>
                         </tr>
                     }
                     else if (FilteredExaminations.Any())
@@ -108,13 +108,36 @@
                                         @GetStatusName(examination.Status)
                                     </span>
                                 </td>
+                                <td>
+                                    <button type="button"
+                                            class="btn-secondary"
+                                            @onclick="() => OpenEditModal(examination)"
+                                            disabled="@(isSaving || isDeleting || updatingStatusId is not null)">
+                                        Szerkesztés
+                                    </button>
+                                    @if (GetNextStatus(examination.Status) is { } nextStatus)
+                                    {
+                                        <button type="button"
+                                                class="btn-secondary"
+                                                @onclick="() => AdvanceStatus(examination, nextStatus)"
+                                                disabled="@(isSaving || isDeleting || updatingStatusId is not null)">
+                                            @GetNextStatusAction(examination.Status)
+                                        </button>
+                                    }
+                                    <button type="button"
+                                            class="btn-secondary"
+                                            @onclick="() => OpenDeleteConfirmation(examination)"
+                                            disabled="@(isSaving || isDeleting || updatingStatusId is not null)">
+                                        Törlés
+                                    </button>
+                                </td>
                             </tr>
                         }
                     }
                     else
                     {
                         <tr>
-                            <td colspan="4">
+                            <td colspan="5">
                                 <div class="empty-state">
                                     <strong>Nem található vizsgálat</strong>
                                     <p>Módosítsd a keresési feltételeket, vagy vegyél fel új vizsgálatot.</p>
@@ -125,6 +148,10 @@
                 </tbody>
             </table>
         </div>
+        @if (!string.IsNullOrWhiteSpace(actionError))
+        {
+            <p class="form-validation-error">@actionError</p>
+        }
     </div>
 </div>
 
@@ -134,23 +161,39 @@
         <div class="patient-modal" @onclick:stopPropagation="true">
             <div class="modal-heading">
                 <div>
-                    <h2>Új vizsgálat</h2>
+                    <h2>@(editingExamination is null ? "Új vizsgálat" : "Vizsgálat módosítása")</h2>
                     <p>Adja meg a vizsgálat alapadatait.</p>
                 </div>
-                <button class="modal-close" @onclick="CloseModal">×</button>
+                <button class="modal-close"
+                        @onclick="CloseModal"
+                        disabled="@isSaving">
+                    ×
+                </button>
             </div>
 
             <div class="patient-form">
-                <div class="form-group form-full-width">
-                    <label>Beteg TAJ-száma *</label>
-                    <input type="text"
-                           placeholder="123-456-789"
-                           @bind="newExamination.PatientTAJ" />
-                </div>
+                @if (editingExamination is null)
+                {
+                    <div class="form-group form-full-width">
+                        <label>Beteg TAJ-száma *</label>
+                        <input type="text"
+                               placeholder="123-456-789"
+                               @bind="examinationForm.PatientTAJ" />
+                    </div>
+                }
+                else
+                {
+                    <div class="form-group form-full-width">
+                        <label>Beteg TAJ-száma</label>
+                        <input type="text"
+                               value="@editingExamination.PatientTAJ"
+                               disabled />
+                    </div>
+                }
 
                 <div class="form-group form-full-width">
                     <label>Vizsgálat kategóriája *</label>
-                    <select @bind="newExamination.Category">
+                    <select @bind="examinationForm.Category">
                         <option value="">Válasszon kategóriát</option>
                         <option value="@ExaminationCategory.General">Általános vizsgálat</option>
                         <option value="@ExaminationCategory.Control">Kontrollvizsgálat</option>
@@ -160,7 +203,7 @@
 
                 <div class="form-group form-full-width">
                     <label>Súlyossági szint *</label>
-                    <select @bind="newExamination.Severity">
+                    <select @bind="examinationForm.Severity">
                         <option value="">Válasszon súlyossági szintet</option>
                         <option value="@SeverityLevel.Mild">Enyhe</option>
                         <option value="@SeverityLevel.Moderate">Közepes</option>
@@ -172,14 +215,14 @@
                     <label>Lelet</label>
                     <textarea rows="3"
                               placeholder="Vizsgálati lelet..."
-                              @bind="newExamination.Report"></textarea>
+                              @bind="examinationForm.Report"></textarea>
                 </div>
 
                 <div class="form-group form-full-width">
                     <label>Felírt gyógyszerek</label>
                     <textarea rows="2"
                               placeholder="Felírt gyógyszerek..."
-                              @bind="newExamination.PrescribedMedications"></textarea>
+                              @bind="examinationForm.PrescribedMedications"></textarea>
                 </div>
 
                 @if (!string.IsNullOrWhiteSpace(validationError))
@@ -193,8 +236,10 @@
                     <button class="btn-secondary" @onclick="CloseModal">
                         Mégse
                     </button>
-                    <button class="btn-primary" @onclick="AddExamination">
-                        Vizsgálat mentése
+                    <button class="btn-primary"
+                            @onclick="SaveExamination"
+                            disabled="@isSaving">
+                        @(isSaving ? "Mentés..." : "Vizsgálat mentése")
                     </button>
                 </div>
             </div>
@@ -202,30 +247,77 @@
     </div>
 }
 
+@if (examinationToDelete is not null)
+{
+    <div class="modal-backdrop" @onclick="CloseDeleteConfirmation">
+        <section class="patient-modal" @onclick:stopPropagation="true">
+            <div class="modal-heading">
+                <div>
+                    <h2>Vizsgálat törlése</h2>
+                    <p>Biztosan törlöd a(z) @examinationToDelete.PatientTAJ TAJ-számú vizsgálatot?</p>
+                </div>
+                <button type="button"
+                        class="modal-close"
+                        @onclick="CloseDeleteConfirmation"
+                        disabled="@isDeleting">
+                    ×
+                </button>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(deleteError))
+            {
+                <p class="form-validation-error">@deleteError</p>
+            }
+
+            <div class="modal-actions">
+                <button type="button"
+                        class="btn-secondary"
+                        @onclick="CloseDeleteConfirmation"
+                        disabled="@isDeleting">
+                    Mégse
+                </button>
+                <button type="button"
+                        class="btn-primary"
+                        @onclick="DeleteExamination"
+                        disabled="@isDeleting">
+                    @(isDeleting ? "Törlés..." : "Vizsgálat törlése")
+                </button>
+            </div>
+        </section>
+    </div>
+}
+
 @code {
     private List<ExaminationDto> examinations = new();
 
-    private CreateExaminationDto newExamination = new();
+    private CreateExaminationDto examinationForm = new();
+    private ExaminationDto? editingExamination;
+    private ExaminationDto? examinationToDelete;
 
     private string searchTerm = string.Empty;
     private string statusFilter = string.Empty;
     private string categoryFilter = string.Empty;
     private string validationError = string.Empty;
     private string loadError = string.Empty;
+    private string deleteError = string.Empty;
+    private string actionError = string.Empty;
 
     private bool isModalOpen;
     private bool isLoading = true;
+    private bool isSaving;
+    private bool isDeleting;
+    private int? updatingStatusId;
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
-            examinations = await Http.GetFromJsonAsync<List<ExaminationDto>>(
-                "api/Examinations") ?? new();
+            examinations =
+                await Api.GetAsync<List<ExaminationDto>>("api/Examinations");
         }
-        catch (HttpRequestException)
+        catch (ApiException exception)
         {
-            loadError = "A vizsgálatok betöltése nem sikerült. Ellenőrizd, hogy az API fut-e.";
+            loadError = exception.Message;
         }
         finally
         {
@@ -254,70 +346,217 @@
 
     private void OpenModal()
     {
-        newExamination = new CreateExaminationDto();
+        editingExamination = null;
+        examinationForm = new CreateExaminationDto();
         validationError = string.Empty;
+        actionError = string.Empty;
+        isModalOpen = true;
+    }
+
+    private void OpenEditModal(ExaminationDto examination)
+    {
+        editingExamination = examination;
+        examinationForm = new CreateExaminationDto
+        {
+            PatientTAJ = examination.PatientTAJ,
+            Category = examination.Category,
+            Severity = examination.Severity,
+            Report = examination.Report,
+            PrescribedMedications = examination.PrescribedMedications
+        };
+        validationError = string.Empty;
+        actionError = string.Empty;
         isModalOpen = true;
     }
 
     private void CloseModal()
     {
+        if (isSaving)
+        {
+            return;
+        }
+
         isModalOpen = false;
+        editingExamination = null;
         validationError = string.Empty;
     }
 
-    private async Task AddExamination()
+    private void OpenDeleteConfirmation(ExaminationDto examination)
     {
-        if (string.IsNullOrWhiteSpace(newExamination.PatientTAJ) ||
+        examinationToDelete = examination;
+        deleteError = string.Empty;
+        actionError = string.Empty;
+    }
+
+    private void CloseDeleteConfirmation()
+    {
+        if (isDeleting)
+        {
+            return;
+        }
+
+        examinationToDelete = null;
+        deleteError = string.Empty;
+    }
+
+    private async Task SaveExamination()
+    {
+        validationError = string.Empty;
+
+        if (editingExamination is null &&
+            (string.IsNullOrWhiteSpace(examinationForm.PatientTAJ) ||
             !System.Text.RegularExpressions.Regex.IsMatch(
-                newExamination.PatientTAJ, @"^\d{3}-\d{3}-\d{3}$"))
+                examinationForm.PatientTAJ,
+                @"^\d{3}-\d{3}-\d{3}$")))
         {
             validationError = "Adj meg egy érvényes, XXX-XXX-XXX formátumú TAJ-számot.";
             return;
         }
 
-        if (newExamination.Category is null ||
-            newExamination.Severity is null)
+        if (examinationForm.Category is null ||
+            examinationForm.Severity is null)
         {
             validationError = "Válaszd ki a vizsgálat kategóriáját és súlyossági szintjét.";
             return;
         }
 
+        examinationForm.PatientTAJ = examinationForm.PatientTAJ.Trim();
+        examinationForm.Report = examinationForm.Report?.Trim();
+        examinationForm.PrescribedMedications =
+            examinationForm.PrescribedMedications?.Trim();
+        isSaving = true;
+
         try
         {
-            var response = await Http.PostAsJsonAsync(
-                "api/Examinations",
-                newExamination);
+            ExaminationDto savedExamination;
 
-            if (response.IsSuccessStatusCode)
+            if (editingExamination is null)
             {
-                var createdExamination =
-                    await response.Content.ReadFromJsonAsync<ExaminationDto>();
+                savedExamination =
+                    await Api.PostAsync<CreateExaminationDto, ExaminationDto>(
+                        "api/Examinations",
+                        examinationForm);
 
-                if (createdExamination is not null)
-                {
-                    examinations.Add(createdExamination);
-                }
-
-                CloseModal();
-            }
-            else if (response.StatusCode ==
-                     System.Net.HttpStatusCode.NotFound)
-            {
-                validationError =
-                    "A megadott TAJ-számú beteg nem található.";
+                examinations.Add(savedExamination);
             }
             else
             {
-                validationError =
-                    "A vizsgálat mentése nem sikerült. Ellenőrizd a megadott adatokat.";
+                savedExamination =
+                    await Api.PutAsync<UpdateExaminationDto, ExaminationDto>(
+                        $"api/Examinations/{editingExamination.Id}",
+                        new UpdateExaminationDto
+                        {
+                            Category = examinationForm.Category,
+                            Severity = examinationForm.Severity,
+                            Report = examinationForm.Report,
+                            PrescribedMedications =
+                                examinationForm.PrescribedMedications
+                        });
+
+                var index = examinations.FindIndex(
+                    examination => examination.Id == savedExamination.Id);
+
+                if (index >= 0)
+                {
+                    examinations[index] = savedExamination;
+                }
+                else
+                {
+                    examinations.Add(savedExamination);
+                }
             }
+
+            isModalOpen = false;
+            editingExamination = null;
         }
-        catch (HttpRequestException)
+        catch (ApiException exception)
         {
-            validationError =
-                "Nem sikerült kapcsolódni a szerverhez.";
+            validationError = exception.Message;
+        }
+        finally
+        {
+            isSaving = false;
         }
     }
+
+    private async Task DeleteExamination()
+    {
+        if (examinationToDelete is null)
+        {
+            return;
+        }
+
+        isDeleting = true;
+        deleteError = string.Empty;
+
+        try
+        {
+            await Api.DeleteAsync(
+                $"api/Examinations/{examinationToDelete.Id}");
+            examinations.RemoveAll(
+                examination => examination.Id == examinationToDelete.Id);
+            examinationToDelete = null;
+        }
+        catch (ApiException exception)
+        {
+            deleteError = exception.Message;
+        }
+        finally
+        {
+            isDeleting = false;
+        }
+    }
+
+    private async Task AdvanceStatus(
+        ExaminationDto examination,
+        ExaminationStatus nextStatus)
+    {
+        if (updatingStatusId is not null)
+        {
+            return;
+        }
+
+        actionError = string.Empty;
+        updatingStatusId = examination.Id;
+
+        try
+        {
+            await Api.PatchAsync(
+                $"api/Examinations/{examination.Id}/status",
+                new UpdateExaminationStatusDto
+                {
+                    Status = nextStatus
+                });
+
+            examination.Status = nextStatus;
+        }
+        catch (ApiException exception)
+        {
+            actionError = exception.Message;
+        }
+        finally
+        {
+            updatingStatusId = null;
+        }
+    }
+
+    private static ExaminationStatus? GetNextStatus(
+        ExaminationStatus status) =>
+        status switch
+        {
+            ExaminationStatus.Registered => ExaminationStatus.InProgress,
+            ExaminationStatus.InProgress => ExaminationStatus.Examined,
+            _ => null
+        };
+
+    private static string GetNextStatusAction(
+        ExaminationStatus status) =>
+        status switch
+        {
+            ExaminationStatus.Registered => "Vizsgálat indítása",
+            ExaminationStatus.InProgress => "Vizsgálat lezárása",
+            _ => string.Empty
+        };
 
     private static string GetCategoryName(ExaminationCategory category) =>
         category switch
