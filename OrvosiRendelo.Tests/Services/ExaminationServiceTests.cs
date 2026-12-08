@@ -119,4 +119,56 @@ public class ExaminationServiceTests
         await Assert.ThrowsAsync<ExaminationNotFoundException>(
             () => service.GetEstimatedWaitingTimeAsync(999));
     }
+
+
+    [Fact]
+    public async Task GetAllAsync_WhenNoExaminationsExist_ReturnsEmptyList()
+    {
+        await using var context = TestDbContextFactory.Create();
+
+        var service = new ExaminationService(context);
+
+        var result = await service.GetAllAsync();
+
+        Assert.Empty(result);
+    }
+
+
+    [Fact]
+    public async Task GetAllAsync_WhenExaminationsExist_ReturnsAllExaminations()
+    {
+        await using var context = TestDbContextFactory.Create();
+
+        context.Examinations.AddRange(
+            new Examination
+            {
+                PatientTAJ = "123-456-789",
+                Category = ExaminationCategory.General,
+                Severity = SeverityLevel.Mild,
+                Status = ExaminationStatus.Registered
+            },
+            new Examination
+            {
+                PatientTAJ = "987-654-321",
+                Category = ExaminationCategory.Detailed,
+                Severity = SeverityLevel.Urgent,
+                Status = ExaminationStatus.InProgress
+            });
+
+        await context.SaveChangesAsync();
+
+        var service = new ExaminationService(context);
+
+        var result = (await service.GetAllAsync()).ToList();
+
+        Assert.Equal(2, result.Count);
+        Assert.Contains(result, examination =>
+            examination.PatientTAJ == "123-456-789" &&
+            examination.Category == ExaminationCategory.General);
+        Assert.Contains(result, examination =>
+            examination.PatientTAJ == "987-654-321" &&
+            examination.Category == ExaminationCategory.Detailed);
+    }
+
+
 }
