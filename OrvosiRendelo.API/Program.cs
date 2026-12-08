@@ -1,6 +1,8 @@
 
 using Microsoft.EntityFrameworkCore;
 using OrvosiRendelo.API.Data;
+using OrvosiRendelo.API.Services;
+using OrvosiRendelo.API.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +14,8 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(
         builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddScoped<IPatientService, PatientService>();
 
 var app = builder.Build();
 
