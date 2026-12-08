@@ -166,10 +166,12 @@ public class ExaminationServiceTests
         Assert.Equal(2, result.Count);
         Assert.Contains(result, examination =>
             examination.PatientTAJ == "123-456-789" &&
-            examination.Category == ExaminationCategory.General);
+            examination.Category == ExaminationCategory.General &&
+            examination.EstimatedWaitingTime == 15);
         Assert.Contains(result, examination =>
             examination.PatientTAJ == "987-654-321" &&
-            examination.Category == ExaminationCategory.Detailed);
+            examination.Category == ExaminationCategory.Detailed &&
+            examination.EstimatedWaitingTime == 8);
     }
 
 

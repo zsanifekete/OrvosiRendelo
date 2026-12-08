@@ -72,6 +72,7 @@
                         <th>Beteg TAJ</th>
                         <th>Kategória</th>
                         <th>Súlyosság</th>
+                        <th>Becsült várakozás</th>
                         <th>Státusz</th>
                         <th>Műveletek</th>
                     </tr>
@@ -80,13 +81,13 @@
                     @if (isLoading)
                     {
                         <tr>
-                            <td colspan="5" class="empty-state">Vizsgálatok betöltése...</td>
+                            <td colspan="6" class="empty-state">Vizsgálatok betöltése...</td>
                         </tr>
                     }
                     else if (!string.IsNullOrEmpty(loadError))
                     {
                         <tr>
-                            <td colspan="5" class="empty-state">@loadError</td>
+                            <td colspan="6" class="empty-state">@loadError</td>
                         </tr>
                     }
                     else if (FilteredExaminations.Any())
@@ -103,6 +104,7 @@
                                         @GetSeverityName(examination.Severity)
                                     </span>
                                 </td>
+                                <td><strong>@examination.EstimatedWaitingTime perc</strong></td>
                                 <td>
                                     <span class="status-badge @GetStatusClass(examination.Status)">
                                         @GetStatusName(examination.Status)
@@ -137,7 +139,7 @@
                     else
                     {
                         <tr>
-                            <td colspan="5">
+                            <td colspan="6">
                                 <div class="empty-state">
                                     <strong>Nem található vizsgálat</strong>
                                     <p>Módosítsd a keresési feltételeket, vagy vegyél fel új vizsgálatot.</p>
@@ -468,6 +470,7 @@
 
             isModalOpen = false;
             editingExamination = null;
+            await RefreshExaminationsAfterMutationAsync();
         }
         catch (ApiException exception)
         {
@@ -496,6 +499,7 @@
             examinations.RemoveAll(
                 examination => examination.Id == examinationToDelete.Id);
             examinationToDelete = null;
+            await RefreshExaminationsAfterMutationAsync();
         }
         catch (ApiException exception)
         {
@@ -529,6 +533,7 @@
                 });
 
             examination.Status = nextStatus;
+            await RefreshExaminationsAfterMutationAsync();
         }
         catch (ApiException exception)
         {
@@ -537,6 +542,20 @@
         finally
         {
             updatingStatusId = null;
+        }
+    }
+
+    private async Task RefreshExaminationsAfterMutationAsync()
+    {
+        try
+        {
+            examinations =
+                await Api.GetAsync<List<ExaminationDto>>("api/Examinations");
+        }
+        catch (ApiException exception)
+        {
+            actionError =
+                $"A művelet sikerült, de a vizsgálatok és a becsült várakozási idők frissítése nem sikerült: {exception.Message}";
         }
     }
 

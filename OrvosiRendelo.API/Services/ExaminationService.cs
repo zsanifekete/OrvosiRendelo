@@ -14,19 +14,17 @@ public class ExaminationService(ApplicationDbContext context)
 {
     public async Task<IEnumerable<ExaminationDto>> GetAllAsync()
     {
-        return await context.Examinations
+        var examinations = await context.Examinations
             .AsNoTracking()
-            .Select(examination => new ExaminationDto
-            {
-                Id = examination.Id,
-                PatientTAJ = examination.PatientTAJ,
-                Category = examination.Category,
-                Severity = examination.Severity,
-                Report = examination.Report,
-                Status = examination.Status,
-                PrescribedMedications = examination.PrescribedMedications
-            })
             .ToListAsync();
+
+        var activeExaminationCount = examinations.Count(
+            examination => examination.Status != ExaminationStatus.Examined);
+
+        return examinations
+            .Select(examination =>
+                ToDto(examination, activeExaminationCount))
+            .ToList();
     }
 
     public async Task<ExaminationDto> GetByIdAsync(int id)
@@ -40,16 +38,10 @@ public class ExaminationService(ApplicationDbContext context)
             throw new ExaminationNotFoundException(id);
         }
 
-        return new ExaminationDto
-        {
-            Id = examination.Id,
-            PatientTAJ = examination.PatientTAJ,
-            Category = examination.Category,
-            Severity = examination.Severity,
-            Report = examination.Report,
-            Status = examination.Status,
-            PrescribedMedications = examination.PrescribedMedications
-        };
+        var activeExaminationCount = await context.Examinations
+            .CountAsync(item => item.Status != ExaminationStatus.Examined);
+
+        return ToDto(examination, activeExaminationCount);
     }
 
 
@@ -77,16 +69,10 @@ public class ExaminationService(ApplicationDbContext context)
 
         await context.SaveChangesAsync();
 
-        return new ExaminationDto
-        {
-            Id = examination.Id,
-            PatientTAJ = examination.PatientTAJ,
-            Category = examination.Category,
-            Severity = examination.Severity,
-            Report = examination.Report,
-            Status = examination.Status,
-            PrescribedMedications = examination.PrescribedMedications
-        };
+        var activeExaminationCount = await context.Examinations
+            .CountAsync(item => item.Status != ExaminationStatus.Examined);
+
+        return ToDto(examination, activeExaminationCount);
     }
 
 
@@ -107,16 +93,10 @@ public class ExaminationService(ApplicationDbContext context)
 
         await context.SaveChangesAsync();
 
-        return new ExaminationDto
-        {
-            Id = examination.Id,
-            PatientTAJ = examination.PatientTAJ,
-            Category = examination.Category,
-            Severity = examination.Severity,
-            Report = examination.Report,
-            Status = examination.Status,
-            PrescribedMedications = examination.PrescribedMedications
-        };
+        var activeExaminationCount = await context.Examinations
+            .CountAsync(item => item.Status != ExaminationStatus.Examined);
+
+        return ToDto(examination, activeExaminationCount);
     }
 
     public async Task DeleteAsync(int id)
@@ -179,21 +159,47 @@ public class ExaminationService(ApplicationDbContext context)
             throw new ExaminationNotFoundException(id);
         }
 
+        var activeExaminationCount =
+            examination.Status == ExaminationStatus.Examined
+                ? 0
+                : await context.Examinations.CountAsync(
+                    item => item.Status != ExaminationStatus.Examined);
+
+        return CalculateEstimatedWaitingTime(
+            examination,
+            activeExaminationCount);
+    }
+
+    private static ExaminationDto ToDto(
+        Examination examination,
+        int activeExaminationCount) =>
+        new()
+        {
+            Id = examination.Id,
+            PatientTAJ = examination.PatientTAJ,
+            Category = examination.Category,
+            Severity = examination.Severity,
+            Report = examination.Report,
+            Status = examination.Status,
+            PrescribedMedications = examination.PrescribedMedications,
+            EstimatedWaitingTime = CalculateEstimatedWaitingTime(
+                examination,
+                activeExaminationCount)
+        };
+
+    private static int CalculateEstimatedWaitingTime(
+        Examination examination,
+        int activeExaminationCount)
+    {
         if (examination.Status == ExaminationStatus.Examined)
         {
             return 0;
         }
 
-        var activeExaminationCount = await context.Examinations
-            .CountAsync(examination =>
-                examination.Status != ExaminationStatus.Examined);
-
-        var baseWaitingTime = GetBaseWaitingTime(examination.Category);
-        var severityMultiplier = GetSeverityMultiplier(examination.Severity);
-        var workloadMultiplier = GetWorkloadMultiplier(activeExaminationCount);
-
         var estimatedWaitingTime =
-            baseWaitingTime * severityMultiplier * workloadMultiplier;
+            GetBaseWaitingTime(examination.Category) *
+            GetSeverityMultiplier(examination.Severity) *
+            GetWorkloadMultiplier(activeExaminationCount);
 
         return (int)Math.Ceiling(estimatedWaitingTime);
     }

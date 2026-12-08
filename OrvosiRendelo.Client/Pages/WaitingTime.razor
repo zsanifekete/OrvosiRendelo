@@ -142,13 +142,6 @@
                 .Where(examination =>
                     examination.Status == ExaminationStatus.Registered)
                 .ToList();
-
-            await Task.WhenAll(waitingPatients.Select(async examination =>
-            {
-                examination.EstimatedWaitingTime =
-                    await Api.GetAsync<int>(
-                        $"api/Examinations/{examination.Id}/waiting-time");
-            }));
         }
         catch (ApiException exception)
         {
