@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Diagnostics;
+﻿
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
 namespace OrvosiRendelo.API.Exceptions;
@@ -30,6 +31,27 @@ public class GlobalExceptionHandler : IExceptionHandler
                 (
                     StatusCodes.Status409Conflict,
                     "A beteg nem törölhető",
+                    exception.Message
+                ),
+
+            ExaminationNotFoundException =>
+                (
+                    StatusCodes.Status404NotFound,
+                    "Vizsgálat nem található",
+                    exception.Message
+                ),
+
+            PatientForExaminationNotFoundException =>
+                (
+                    StatusCodes.Status404NotFound,
+                    "A beteg nem található",
+                    exception.Message
+                ),
+
+            InvalidExaminationStatusTransitionException =>
+                (
+                    StatusCodes.Status409Conflict,
+                    "Érvénytelen státuszváltozás",
                     exception.Message
                 ),
 
