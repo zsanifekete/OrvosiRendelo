@@ -171,4 +171,48 @@ public class ExaminationServiceTests
     }
 
 
+    [Fact]
+    public async Task GetByIdAsync_WhenExaminationExists_ReturnsExamination()
+    {
+        await using var context = TestDbContextFactory.Create();
+
+        var examination = new Examination
+        {
+            PatientTAJ = "123-456-789",
+            Category = ExaminationCategory.Detailed,
+            Severity = SeverityLevel.Moderate,
+            Report = "Kontroll szükséges.",
+            Status = ExaminationStatus.InProgress,
+            PrescribedMedications = "Gyógyszer A"
+        };
+
+        context.Examinations.Add(examination);
+        await context.SaveChangesAsync();
+
+        var service = new ExaminationService(context);
+
+        var result = await service.GetByIdAsync(examination.Id);
+
+        Assert.Equal(examination.Id, result.Id);
+        Assert.Equal("123-456-789", result.PatientTAJ);
+        Assert.Equal(ExaminationCategory.Detailed, result.Category);
+        Assert.Equal(SeverityLevel.Moderate, result.Severity);
+        Assert.Equal("Kontroll szükséges.", result.Report);
+        Assert.Equal(ExaminationStatus.InProgress, result.Status);
+        Assert.Equal("Gyógyszer A", result.PrescribedMedications);
+    }
+
+
+    [Fact]
+    public async Task GetByIdAsync_WhenExaminationDoesNotExist_ThrowsExaminationNotFoundException()
+    {
+        await using var context = TestDbContextFactory.Create();
+
+        var service = new ExaminationService(context);
+
+        await Assert.ThrowsAsync<ExaminationNotFoundException>(
+            () => service.GetByIdAsync(999));
+    }
+
+
 }
