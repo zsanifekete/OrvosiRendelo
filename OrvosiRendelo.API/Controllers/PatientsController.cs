@@ -15,4 +15,12 @@ public class PatientsController(IPatientService patientService) : ControllerBase
 
         return Ok(patients);
     }
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<PatientDto>> GetById(int id)
+    {
+        var patient = await patientService.GetByIdAsync(id);
+
+        return Ok(patient);
+    }
 }
