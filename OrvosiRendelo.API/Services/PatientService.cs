@@ -79,4 +79,32 @@ public class PatientService(ApplicationDbContext context)
             Address = patient.Address
         };
     }
+
+    public async Task<PatientDto> UpdateAsync(int id, UpdatePatientDto dto)
+    {
+        var patient = await context.Patients
+            .FirstOrDefaultAsync(patient => patient.Id == id);
+
+        if (patient is null)
+        {
+            throw new PatientNotFoundException(id);
+        }
+
+        patient.Name = dto.Name;
+        patient.PhoneNumber = dto.PhoneNumber;
+        patient.BirthDate = dto.BirthDate!.Value;
+        patient.Address = dto.Address;
+
+        await context.SaveChangesAsync();
+
+        return new PatientDto
+        {
+            Id = patient.Id,
+            TAJ = patient.TAJ,
+            Name = patient.Name,
+            PhoneNumber = patient.PhoneNumber,
+            BirthDate = patient.BirthDate,
+            Address = patient.Address
+        };
+    }
 }
