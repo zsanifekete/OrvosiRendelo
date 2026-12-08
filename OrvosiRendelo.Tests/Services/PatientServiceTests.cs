@@ -213,4 +213,74 @@ public class PatientServiceTests
         await Assert.ThrowsAsync<PatientNotFoundException>(
             () => _patientService.UpdateAsync(nonExistentId, dto));
     }
+
+    [Fact]
+    public async Task DeleteAsync_WhenPatientExistsWithoutExaminations_DeletesPatient()
+    {
+        // Arrange
+        var patient = new Patient
+        {
+            TAJ = "123-456-789",
+            Name = "Teszt Elek",
+            PhoneNumber = "+36301234567",
+            BirthDate = new DateTime(1995, 5, 15),
+            Address = "Debrecen, Teszt utca 10."
+        };
+
+        _context.Patients.Add(patient);
+        await _context.SaveChangesAsync();
+
+        // Act
+        await _patientService.DeleteAsync(patient.Id);
+
+        // Assert
+        var deletedPatient = await _context.Patients
+            .FirstOrDefaultAsync(p => p.Id == patient.Id);
+
+        Assert.Null(deletedPatient);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_WhenPatientDoesNotExist_ThrowsPatientNotFoundException()
+    {
+        // Arrange
+        const int nonExistentId = 999999;
+
+        // Act & Assert
+        await Assert.ThrowsAsync<PatientNotFoundException>(
+            () => _patientService.DeleteAsync(nonExistentId));
+    }
+
+    [Fact]
+    public async Task DeleteAsync_WhenPatientHasExaminations_ThrowsPatientHasExaminationsException()
+    {
+        // Arrange
+        var patient = new Patient
+        {
+            TAJ = "123-456-789",
+            Name = "Teszt Elek",
+            PhoneNumber = "+36301234567",
+            BirthDate = new DateTime(1995, 5, 15),
+            Address = "Debrecen, Teszt utca 10."
+        };
+
+        _context.Patients.Add(patient);
+
+        _context.Examinations.Add(new Examination
+        {
+            PatientTAJ = patient.TAJ,
+            Category = OrvosiRendelo.Shared.Enums.ExaminationCategory.General,
+            Severity = OrvosiRendelo.Shared.Enums.SeverityLevel.Mild,
+            Status = OrvosiRendelo.Shared.Enums.ExaminationStatus.Registered
+        });
+
+        await _context.SaveChangesAsync();
+
+        // Act & Assert
+        await Assert.ThrowsAsync<PatientHasExaminationsException>(
+            () => _patientService.DeleteAsync(patient.Id));
+
+        Assert.NotNull(
+            await _context.Patients.FirstOrDefaultAsync(p => p.Id == patient.Id));
+    }
 }
