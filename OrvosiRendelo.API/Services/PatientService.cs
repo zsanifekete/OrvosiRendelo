@@ -3,10 +3,11 @@ using OrvosiRendelo.API.Data;
 using OrvosiRendelo.API.Exceptions;
 using OrvosiRendelo.Shared.DTOs.Patients;
 using OrvosiRendelo.API.Entities;
+using OrvosiRendelo.API.Services.Interfaces;
 
 namespace OrvosiRendelo.API.Services;
 
-public class PatientService(ApplicationDbContext context)
+public class PatientService(ApplicationDbContext context) : IPatientService
 {
     public async Task<IEnumerable<PatientDto>> GetAllAsync()
     {
