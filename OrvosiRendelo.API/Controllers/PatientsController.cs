@@ -25,6 +25,9 @@ public class PatientsController(IPatientService patientService) : ControllerBase
     }
 
     [HttpPost]
+    [ProducesResponseType(typeof(PatientDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<PatientDto>> Create(CreatePatientDto dto)
     {
         var patient = await patientService.CreateAsync(dto);
@@ -46,6 +49,9 @@ public class PatientsController(IPatientService patientService) : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Delete(int id)
     {
         await patientService.DeleteAsync(id);
