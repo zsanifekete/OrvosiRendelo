@@ -1,5 +1,6 @@
 ﻿
 using Microsoft.EntityFrameworkCore;
+using OrvosiRendelo.API.Entities;
 using OrvosiRendelo.API.Exceptions;
 using OrvosiRendelo.API.Services;
 using OrvosiRendelo.Shared.DTOs.Patients;
@@ -29,4 +30,36 @@ public class PatientServiceTests
         Assert.Empty(result);
     }
 
+    [Fact]
+    public async Task GetAllAsync_WhenPatientsExist_ReturnsAllPatients()
+    {
+        // Arrange
+        _context.Patients.AddRange(
+            new Patient
+            {
+                TAJ = "123-456-789",
+                Name = "Teszt Elek",
+                PhoneNumber = "+36301234567",
+                BirthDate = new DateTime(1995, 5, 15),
+                Address = "Debrecen, Teszt utca 10."
+            },
+            new Patient
+            {
+                TAJ = "987-654-321",
+                Name = "Minta János",
+                PhoneNumber = "+36309876543",
+                BirthDate = new DateTime(1990, 3, 20),
+                Address = "Debrecen, Minta utca 5."
+            });
+
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = (await _patientService.GetAllAsync()).ToList();
+
+        // Assert
+        Assert.Equal(2, result.Count);
+        Assert.Contains(result, patient => patient.TAJ == "123-456-789");
+        Assert.Contains(result, patient => patient.TAJ == "987-654-321");
+    }
 }
