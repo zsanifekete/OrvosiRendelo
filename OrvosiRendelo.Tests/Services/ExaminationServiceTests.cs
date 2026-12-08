@@ -280,4 +280,59 @@ public class ExaminationServiceTests
     }
 
 
+    [Fact]
+    public async Task UpdateAsync_WhenExaminationExists_UpdatesExamination()
+    {
+        await using var context = TestDbContextFactory.Create();
+
+        var examination = new Examination
+        {
+            PatientTAJ = "123-456-789",
+            Category = ExaminationCategory.General,
+            Severity = SeverityLevel.Mild,
+            Status = ExaminationStatus.InProgress
+        };
+
+        context.Examinations.Add(examination);
+        await context.SaveChangesAsync();
+
+        var dto = new UpdateExaminationDto
+        {
+            Category = ExaminationCategory.Detailed,
+            Severity = SeverityLevel.Urgent,
+            Report = "Részletes kivizsgálás szükséges.",
+            PrescribedMedications = "Gyógyszer B"
+        };
+
+        var service = new ExaminationService(context);
+
+        var result = await service.UpdateAsync(examination.Id, dto);
+
+        Assert.Equal(ExaminationCategory.Detailed, result.Category);
+        Assert.Equal(SeverityLevel.Urgent, result.Severity);
+        Assert.Equal("Részletes kivizsgálás szükséges.", result.Report);
+        Assert.Equal("Gyógyszer B", result.PrescribedMedications);
+
+        // A beteg TAJ-száma és a státusz nem változhat.
+        Assert.Equal("123-456-789", result.PatientTAJ);
+        Assert.Equal(ExaminationStatus.InProgress, result.Status);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenExaminationDoesNotExist_ThrowsExaminationNotFoundException()
+    {
+        await using var context = TestDbContextFactory.Create();
+
+        var dto = new UpdateExaminationDto
+        {
+            Category = ExaminationCategory.General,
+            Severity = SeverityLevel.Mild
+        };
+
+        var service = new ExaminationService(context);
+
+        await Assert.ThrowsAsync<ExaminationNotFoundException>(
+            () => service.UpdateAsync(999, dto));
+    }
+
 }
