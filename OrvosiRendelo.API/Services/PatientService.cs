@@ -2,6 +2,7 @@
 using OrvosiRendelo.API.Data;
 using OrvosiRendelo.API.Exceptions;
 using OrvosiRendelo.Shared.DTOs.Patients;
+using OrvosiRendelo.API.Entities;
 
 namespace OrvosiRendelo.API.Services;
 
@@ -33,6 +34,40 @@ public class PatientService(ApplicationDbContext context)
         {
             throw new PatientNotFoundException(id);
         }
+
+        return new PatientDto
+        {
+            Id = patient.Id,
+            TAJ = patient.TAJ,
+            Name = patient.Name,
+            PhoneNumber = patient.PhoneNumber,
+            BirthDate = patient.BirthDate,
+            Address = patient.Address
+        };
+    }
+
+    public async Task<PatientDto> CreateAsync(CreatePatientDto dto)
+    {
+        var existingPatient = await context.Patients
+            .AnyAsync(patient => patient.TAJ == dto.TAJ);
+
+        if (existingPatient)
+        {
+            throw new PatientAlreadyExistsException();
+        }
+
+        var patient = new Patient
+        {
+            TAJ = dto.TAJ,
+            Name = dto.Name,
+            PhoneNumber = dto.PhoneNumber,
+            BirthDate = dto.BirthDate!.Value,
+            Address = dto.Address
+        };
+
+        context.Patients.Add(patient);
+
+        await context.SaveChangesAsync();
 
         return new PatientDto
         {
