@@ -63,6 +63,7 @@
                         <th>Születési dátum</th>
                         <th>Telefonszám</th>
                         <th>Lakcím</th>
+                        <th>Műveletek</th>
                     </tr>
                 </thead>
 
@@ -70,7 +71,7 @@
                     @if (isLoading)
                     {
                         <tr>
-                            <td colspan="5" class="empty-state">
+                            <td colspan="6" class="empty-state">
                                 Betegek betöltése...
                             </td>
                         </tr>
@@ -78,7 +79,7 @@
                     else if (!string.IsNullOrEmpty(loadError))
                     {
                         <tr>
-                            <td colspan="5" class="empty-state">
+                            <td colspan="6" class="empty-state">
                                 @loadError
                             </td>
                         </tr>
@@ -86,7 +87,7 @@
                     else if (FilteredPatients.Count == 0)
                     {
                         <tr>
-                            <td colspan="5" class="empty-state">
+                            <td colspan="6" class="empty-state">
                                 Nincs a keresésnek megfelelő beteg.
                             </td>
                         </tr>
@@ -113,6 +114,18 @@
                                 </td>
                                 <td>@patient.PhoneNumber</td>
                                 <td>@patient.Address</td>
+                                <td>
+                                    <button type="button"
+                                            class="btn-secondary"
+                                            @onclick="() => OpenEditPatientForm(patient)">
+                                        Szerkesztés
+                                    </button>
+                                    <button type="button"
+                                            class="btn-secondary"
+                                            @onclick="() => OpenDeleteConfirmation(patient)">
+                                        Törlés
+                                    </button>
+                                </td>
                             </tr>
                         }
                     }
@@ -122,21 +135,21 @@
 
     </section>
 
-    @if (showNewPatientForm)
+    @if (showPatientForm)
     {
-        <div class="modal-backdrop" @onclick="CloseNewPatientForm">
+        <div class="modal-backdrop" @onclick="ClosePatientForm">
 
             <section class="patient-modal" @onclick:stopPropagation="true">
 
                 <div class="modal-heading">
                     <div>
                         <span class="eyebrow">BETEGNYILVÁNTARTÁS</span>
-                        <h2>Új beteg felvétele</h2>
+                        <h2>@(editingPatient is null ? "Új beteg felvétele" : "Beteg adatainak módosítása")</h2>
                     </div>
 
                     <button type="button"
                             class="modal-close"
-                            @onclick="CloseNewPatientForm">
+                            @onclick="ClosePatientForm">
                         ×
                     </button>
                 </div>
@@ -146,15 +159,16 @@
                     <label>
                         Teljes név
                         <input type="text"
-                               @bind="newPatient.Name"
+                               @bind="patientForm.Name"
                                placeholder="Beteg neve" />
                     </label>
 
                     <label>
                         TAJ-szám
                         <input type="text"
-                               @bind="newPatient.TAJ"
-                               placeholder="123-456-789" />
+                               @bind="patientForm.TAJ"
+                               placeholder="123-456-789"
+                               disabled="@(editingPatient is not null)" />
                     </label>
 
                     <label>
@@ -167,14 +181,14 @@
                     <label>
                         Telefonszám
                         <input type="text"
-                               @bind="newPatient.PhoneNumber"
+                               @bind="patientForm.PhoneNumber"
                                placeholder="+36 30 123 4567" />
                     </label>
 
                     <label class="form-full-width">
                         Lakcím
                         <input type="text"
-                               @bind="newPatient.Address"
+                               @bind="patientForm.Address"
                                placeholder="Település, utca, házszám" />
                     </label>
 
@@ -190,17 +204,59 @@
                 <div class="modal-actions">
                     <button type="button"
                             class="btn-secondary"
-                            @onclick="CloseNewPatientForm">
+                            @onclick="ClosePatientForm"
+                            disabled="@isSaving">
                         Mégse
                     </button>
 
                     <button type="button"
                             class="btn-primary"
-                            @onclick="AddPatient">
-                        Beteg mentése
+                            @onclick="SavePatient"
+                            disabled="@isSaving">
+                        @(isSaving ? "Mentés..." : "Beteg mentése")
                     </button>
                 </div>
 
+            </section>
+        </div>
+    }
+
+    @if (patientToDelete is not null)
+    {
+        <div class="modal-backdrop" @onclick="CloseDeleteConfirmation">
+            <section class="patient-modal" @onclick:stopPropagation="true">
+                <div class="modal-heading">
+                    <div>
+                        <h2>Beteg törlése</h2>
+                        <p>Biztosan törlöd @patientToDelete.Name beteg adatait?</p>
+                    </div>
+                    <button type="button"
+                            class="modal-close"
+                            @onclick="CloseDeleteConfirmation"
+                            disabled="@isDeleting">
+                        ×
+                    </button>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(deleteError))
+                {
+                    <p class="form-validation-error">@deleteError</p>
+                }
+
+                <div class="modal-actions">
+                    <button type="button"
+                            class="btn-secondary"
+                            @onclick="CloseDeleteConfirmation"
+                            disabled="@isDeleting">
+                        Mégse
+                    </button>
+                    <button type="button"
+                            class="btn-primary"
+                            @onclick="DeletePatient"
+                            disabled="@isDeleting">
+                        @(isDeleting ? "Törlés..." : "Beteg törlése")
+                    </button>
+                </div>
             </section>
         </div>
     }
@@ -213,12 +269,17 @@
     private string birthDateText = string.Empty;
     private string validationMessage = string.Empty;
     private string loadError = string.Empty;
+    private string deleteError = string.Empty;
 
-    private bool showNewPatientForm;
+    private bool showPatientForm;
     private bool isLoading = true;
+    private bool isSaving;
+    private bool isDeleting;
 
-    private CreatePatientDto newPatient = new();
+    private CreatePatientDto patientForm = new();
     private List<PatientDto> patients = new();
+    private PatientDto? editingPatient;
+    private PatientDto? patientToDelete;
 
     protected override async Task OnInitializedAsync()
     {
@@ -252,15 +313,57 @@
 
     private void OpenNewPatientForm()
     {
-        newPatient = new CreatePatientDto();
+        patientForm = new CreatePatientDto();
+        editingPatient = null;
         birthDateText = string.Empty;
         validationMessage = string.Empty;
-        showNewPatientForm = true;
+        showPatientForm = true;
     }
 
-    private void CloseNewPatientForm()
+    private void OpenEditPatientForm(PatientDto patient)
     {
-        showNewPatientForm = false;
+        editingPatient = patient;
+        patientForm = new CreatePatientDto
+        {
+            Name = patient.Name,
+            TAJ = patient.TAJ,
+            PhoneNumber = patient.PhoneNumber,
+            BirthDate = patient.BirthDate,
+            Address = patient.Address
+        };
+        birthDateText = patient.BirthDate.ToString(
+            "yyyy-MM-dd",
+            CultureInfo.InvariantCulture);
+        validationMessage = string.Empty;
+        showPatientForm = true;
+    }
+
+    private void ClosePatientForm()
+    {
+        if (isSaving)
+        {
+            return;
+        }
+
+        showPatientForm = false;
+        editingPatient = null;
+    }
+
+    private void OpenDeleteConfirmation(PatientDto patient)
+    {
+        patientToDelete = patient;
+        deleteError = string.Empty;
+    }
+
+    private void CloseDeleteConfirmation()
+    {
+        if (isDeleting)
+        {
+            return;
+        }
+
+        patientToDelete = null;
+        deleteError = string.Empty;
     }
 
     private void HandleBirthDateChanged(ChangeEventArgs args)
@@ -274,75 +377,179 @@
             DateTimeStyles.None,
             out var parsedDate))
         {
-            newPatient.BirthDate = parsedDate;
+            patientForm.BirthDate = parsedDate;
         }
         else
         {
-            newPatient.BirthDate = null;
+            patientForm.BirthDate = null;
         }
     }
 
-    private async Task AddPatient()
+    private async Task SavePatient()
     {
         validationMessage = string.Empty;
 
-        if (string.IsNullOrWhiteSpace(newPatient.Name) ||
-            string.IsNullOrWhiteSpace(newPatient.TAJ) ||
-            string.IsNullOrWhiteSpace(newPatient.PhoneNumber) ||
-            string.IsNullOrWhiteSpace(newPatient.Address) ||
-            !newPatient.BirthDate.HasValue)
+        if (string.IsNullOrWhiteSpace(patientForm.Name) ||
+            string.IsNullOrWhiteSpace(patientForm.PhoneNumber) ||
+            string.IsNullOrWhiteSpace(patientForm.Address) ||
+            !patientForm.BirthDate.HasValue ||
+            (editingPatient is null &&
+             string.IsNullOrWhiteSpace(patientForm.TAJ)))
         {
             validationMessage = "Minden mező kitöltése kötelező.";
             return;
         }
 
-        if (newPatient.BirthDate.Value.Date > DateTime.Today)
+        if (editingPatient is null &&
+            !System.Text.RegularExpressions.Regex.IsMatch(
+                patientForm.TAJ,
+                @"^\d{3}-\d{3}-\d{3}$"))
+        {
+            validationMessage =
+                "A TAJ-szám formátuma XXX-XXX-XXX legyen.";
+            return;
+        }
+
+        if (patientForm.BirthDate.Value.Date > DateTime.Today)
         {
             validationMessage = "A születési dátum nem lehet jövőbeli.";
             return;
         }
 
-        if (patients.Any(patient =>
-            patient.TAJ == newPatient.TAJ.Trim()))
+        if (editingPatient is null &&
+            patients.Any(patient =>
+                patient.TAJ == patientForm.TAJ.Trim()))
         {
             validationMessage = "Ezzel a TAJ-számmal már szerepel beteg a listában.";
             return;
         }
 
+        patientForm.Name = patientForm.Name.Trim();
+        patientForm.TAJ = patientForm.TAJ.Trim();
+        patientForm.PhoneNumber = patientForm.PhoneNumber.Trim();
+        patientForm.Address = patientForm.Address.Trim();
+        isSaving = true;
+
         try
         {
-            var response = await Http.PostAsJsonAsync(
-                "api/Patients",
-                newPatient);
+            using var response = editingPatient is null
+                ? await Http.PostAsJsonAsync("api/Patients", patientForm)
+                : await Http.PutAsJsonAsync(
+                    $"api/Patients/{editingPatient.Id}",
+                    new UpdatePatientDto
+                    {
+                        Name = patientForm.Name,
+                        PhoneNumber = patientForm.PhoneNumber,
+                        BirthDate = patientForm.BirthDate,
+                        Address = patientForm.Address
+                    });
 
             if (response.IsSuccessStatusCode)
             {
-                var createdPatient =
+                var savedPatient =
                     await response.Content.ReadFromJsonAsync<PatientDto>();
 
-                if (createdPatient is not null)
+                if (savedPatient is null)
                 {
-                    patients.Add(createdPatient);
+                    validationMessage =
+                        "A szerver nem adott vissza betegadatokat.";
+                    return;
                 }
 
-                CloseNewPatientForm();
-            }
-            else if (response.StatusCode ==
-                     System.Net.HttpStatusCode.Conflict)
-            {
-                validationMessage =
-                    "Ezzel a TAJ-számmal már szerepel beteg az adatbázisban.";
+                if (editingPatient is null)
+                {
+                    patients.Add(savedPatient);
+                }
+                else
+                {
+                    var patientIndex = patients.FindIndex(
+                        patient => patient.Id == savedPatient.Id);
+
+                    if (patientIndex >= 0)
+                    {
+                        patients[patientIndex] = savedPatient;
+                    }
+                    else
+                    {
+                        patients.Add(savedPatient);
+                    }
+                }
+
+                showPatientForm = false;
+                editingPatient = null;
             }
             else
             {
-                validationMessage =
-                    "A beteg mentése nem sikerült. Ellenőrizd a megadott adatokat.";
+                validationMessage = response.StatusCode switch
+                {
+                    System.Net.HttpStatusCode.Conflict =>
+                        "Ezzel a TAJ-számmal már szerepel beteg az adatbázisban.",
+                    System.Net.HttpStatusCode.NotFound =>
+                        "A beteg már nem található az adatbázisban.",
+                    System.Net.HttpStatusCode.BadRequest =>
+                        "Ellenőrizd a megadott adatokat.",
+                    _ =>
+                        $"A beteg mentése nem sikerült (HTTP {(int)response.StatusCode})."
+                };
             }
         }
         catch (HttpRequestException)
         {
             validationMessage =
                 "Nem sikerült kapcsolódni a szerverhez.";
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            validationMessage =
+                "A szerver válasza nem értelmezhető.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task DeletePatient()
+    {
+        if (patientToDelete is null)
+        {
+            return;
+        }
+
+        isDeleting = true;
+        deleteError = string.Empty;
+
+        try
+        {
+            using var response = await Http.DeleteAsync(
+                $"api/Patients/{patientToDelete.Id}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                patients.RemoveAll(
+                    patient => patient.Id == patientToDelete.Id);
+                patientToDelete = null;
+            }
+            else
+            {
+                deleteError = response.StatusCode switch
+                {
+                    System.Net.HttpStatusCode.Conflict =>
+                        "A beteg nem törölhető, mert vizsgálatok tartoznak hozzá.",
+                    System.Net.HttpStatusCode.NotFound =>
+                        "A beteg már nem található az adatbázisban.",
+                    _ =>
+                        $"A beteg törlése nem sikerült (HTTP {(int)response.StatusCode})."
+                };
+            }
+        }
+        catch (HttpRequestException)
+        {
+            deleteError = "Nem sikerült kapcsolódni a szerverhez.";
+        }
+        finally
+        {
+            isDeleting = false;
         }
     }
 
