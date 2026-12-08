@@ -44,4 +44,12 @@ public class PatientsController(IPatientService patientService) : ControllerBase
 
         return Ok(patient);
     }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        await patientService.DeleteAsync(id);
+
+        return NoContent();
+    }
 }
