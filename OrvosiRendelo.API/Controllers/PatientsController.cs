@@ -34,4 +34,14 @@ public class PatientsController(IPatientService patientService) : ControllerBase
             new { id = patient.Id },
             patient);
     }
+
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<PatientDto>> Update(
+    int id,
+    UpdatePatientDto dto)
+    {
+        var patient = await patientService.UpdateAsync(id, dto);
+
+        return Ok(patient);
+    }
 }
