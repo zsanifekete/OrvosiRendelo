@@ -14,8 +14,6 @@ public class UpdateExaminationDto
     [Required]
     [EnumDataType(typeof(SeverityLevel))]
     public SeverityLevel? Severity { get; set; }
-
-    [NotWhitespace]
     public string? Report { get; set; }
 
     public string? PrescribedMedications { get; set; }
