@@ -159,4 +159,58 @@ public class PatientServiceTests
 
         Assert.Equal(1, await _context.Patients.CountAsync());
     }
+
+    [Fact]
+    public async Task UpdateAsync_WhenPatientExists_UpdatesPatient()
+    {
+        // Arrange
+        var patient = new Patient
+        {
+            TAJ = "123-456-789",
+            Name = "Régi Név",
+            PhoneNumber = "+36301234567",
+            BirthDate = new DateTime(1995, 5, 15),
+            Address = "Debrecen, Régi utca 1."
+        };
+
+        _context.Patients.Add(patient);
+        await _context.SaveChangesAsync();
+
+        var dto = new UpdatePatientDto
+        {
+            Name = "Új Név",
+            PhoneNumber = "+36309876543",
+            BirthDate = new DateTime(1996, 6, 20),
+            Address = "Debrecen, Új utca 2."
+        };
+
+        // Act
+        var result = await _patientService.UpdateAsync(patient.Id, dto);
+
+        // Assert
+        Assert.Equal("Új Név", result.Name);
+        Assert.Equal("+36309876543", result.PhoneNumber);
+        Assert.Equal(new DateTime(1996, 6, 20), result.BirthDate);
+        Assert.Equal("Debrecen, Új utca 2.", result.Address);
+        Assert.Equal("123-456-789", result.TAJ);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenPatientDoesNotExist_ThrowsPatientNotFoundException()
+    {
+        // Arrange
+        const int nonExistentId = 999999;
+
+        var dto = new UpdatePatientDto
+        {
+            Name = "Új Név",
+            PhoneNumber = "+36309876543",
+            BirthDate = new DateTime(1996, 6, 20),
+            Address = "Debrecen, Új utca 2."
+        };
+
+        // Act & Assert
+        await Assert.ThrowsAsync<PatientNotFoundException>(
+            () => _patientService.UpdateAsync(nonExistentId, dto));
+    }
 }
