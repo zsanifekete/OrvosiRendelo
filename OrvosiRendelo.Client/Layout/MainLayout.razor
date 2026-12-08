@@ -1,16 +1,100 @@
 ﻿@inherits LayoutComponentBase
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+<div class="app-layout @(_navigationToggled ? "navigation-toggled" : "")">
+
+    @if (_navigationToggled)
+    {
+        <button class="sidebar-backdrop"
+                type="button"
+                aria-label="Navigáció bezárása"
+                @onclick="ToggleNavigation">
+        </button>
+    }
+
+    <aside id="app-sidebar" class="app-sidebar">
+
+        <div class="sidebar-brand">
+            <div class="brand-icon">
+                <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                    <path d="M20 9V31M9 20H31"
+                          stroke="currentColor"
+                          stroke-width="4"
+                          stroke-linecap="round" />
+                </svg>
+            </div>
+
+            <div class="brand-text">
+                <span class="brand-name">OrvosiRendelő</span>
+                <span class="brand-subtitle">Egészségügyi adminisztráció</span>
+            </div>
         </div>
 
-        <article class="content px-4">
+        <div class="sidebar-divider"></div>
+
+        <NavMenu OnNavigate="CloseNavigation" />
+
+        <div class="sidebar-footer">
+            <span class="footer-indicator"></span>
+            <div class="footer-text">
+                <span class="footer-title">Rendszer működik</span>
+                <span class="footer-subtitle">Rendelői felület</span>
+            </div>
+        </div>
+
+    </aside>
+
+    <div class="app-main">
+
+        <header class="app-header">
+
+            <button class="navigation-toggle"
+                    type="button"
+                    aria-label="Navigáció megnyitása vagy összecsukása"
+                    aria-controls="app-sidebar"
+                    aria-expanded="@_navigationToggled"
+                    @onclick="ToggleNavigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <div class="header-heading">
+                <span class="header-label">ORVOSI RENDELŐ</span>
+                <h1 class="header-title">Betegnyilvántartó rendszer</h1>
+            </div>
+
+            <div class="header-right">
+                <span class="header-status">
+                    <span class="status-dot"></span>
+                    Rendszer aktív
+                </span>
+            </div>
+
+        </header>
+
+        <main class="app-content">
             @Body
-        </article>
-    </main>
+        </main>
+
+        <footer class="app-footer">
+            <span>© @DateTime.Now.Year OrvosiRendelő</span>
+            <span>Beteg- és vizsgálatnyilvántartó rendszer</span>
+        </footer>
+
+    </div>
+
 </div>
+
+@code {
+    private bool _navigationToggled;
+
+    private void ToggleNavigation()
+    {
+        _navigationToggled = !_navigationToggled;
+    }
+
+    private void CloseNavigation()
+    {
+        _navigationToggled = false;
+    }
+}

@@ -1,39 +1,74 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">OrvosiRendelo.Client</a>
-        <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-    </div>
-</div>
+﻿
+<nav class="sidebar-navigation">
 
-<div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
-    <nav class="nav flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="counter">
-                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Counter
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="weather">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Weather
-            </NavLink>
-        </div>
-    </nav>
-</div>
+    <span class="nav-section-title">FŐMENÜ</span>
+
+    <NavLink class="nav-link"
+             href=""
+             Match="NavLinkMatch.All"
+             @onclick="HandleNavigation">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M3 10.5L12 3L21 10.5V20H14.5V14H9.5V20H3V10.5Z"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round" />
+        </svg>
+        <span class="nav-label">Áttekintés</span>
+    </NavLink>
+
+    <span class="nav-section-title">BETEGELLÁTÁS</span>
+
+    <NavLink class="nav-link"
+             href="patients"
+             @onclick="HandleNavigation">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="8" r="3.5"
+                    stroke="currentColor" stroke-width="1.7" />
+            <path d="M5 20C5 16.7 8.1 14 12 14C15.9 14 19 16.7 19 20"
+                  stroke="currentColor" stroke-width="1.7"
+                  stroke-linecap="round" />
+        </svg>
+        <span class="nav-label">Betegek</span>
+    </NavLink>
+
+    <NavLink class="nav-link"
+             href="examinations"
+             @onclick="HandleNavigation">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 4V20M4 12H20"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round" />
+            <circle cx="12" cy="12" r="9"
+                    stroke="currentColor" stroke-width="1.7" />
+        </svg>
+        <span class="nav-label">Vizsgálatok</span>
+    </NavLink>
+
+    <NavLink class="nav-link"
+             href="waiting-time"
+             @onclick="HandleNavigation">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"
+                    stroke="currentColor" stroke-width="1.7" />
+            <path d="M12 7V12L15.5 14"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round" />
+        </svg>
+        <span class="nav-label">Várakozási idő</span>
+    </NavLink>
+
+</nav>
 
 @code {
-    private bool collapseNavMenu = true;
+    [Parameter]
+    public EventCallback OnNavigate { get; set; }
 
-    private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
-
-    private void ToggleNavMenu()
+    private Task HandleNavigation()
     {
-        collapseNavMenu = !collapseNavMenu;
+        return OnNavigate.InvokeAsync();
     }
 }
