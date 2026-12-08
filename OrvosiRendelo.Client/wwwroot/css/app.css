@@ -1576,6 +1576,56 @@ tbody tr:hover {
     font-size: 13px;
 }
 
+.api-error-notification {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 2000;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    width: min(460px, calc(100vw - 40px));
+    padding: 16px 18px;
+    border: 1px solid #f0c4c4;
+    border-left: 4px solid #c04444;
+    border-radius: 10px;
+    color: #543333;
+    background: #fff;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+}
+
+.api-error-notification strong {
+    display: block;
+    margin-bottom: 4px;
+    color: #a52e2e;
+}
+
+.api-error-notification p {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+}
+
+.api-error-notification button {
+    flex: 0 0 auto;
+    border: 0;
+    color: #71818a;
+    background: transparent;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+@media (max-width: 768px) {
+    .api-error-notification {
+        top: 12px;
+        right: 12px;
+        left: 12px;
+        width: auto;
+    }
+}
+
 /* RESPONSIVE */
 
 @media (max-width: 768px) {

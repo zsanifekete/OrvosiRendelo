@@ -1,4 +1,6 @@
 ﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject ApiNotificationService ApiNotifications
 
 <div class="app-layout @(_navigationToggled ? "navigation-toggled" : "")">
 
@@ -73,6 +75,23 @@
         </header>
 
         <main class="app-content">
+            @if (ApiNotifications.ErrorMessage is { } apiErrorMessage)
+            {
+                <div class="api-error-notification"
+                     role="alert"
+                     aria-live="assertive">
+                    <div>
+                        <strong>API-hiba</strong>
+                        <p>@apiErrorMessage</p>
+                    </div>
+                    <button type="button"
+                            aria-label="Értesítés bezárása"
+                            @onclick="ApiNotifications.Dismiss">
+                        ×
+                    </button>
+                </div>
+            }
+
             @Body
         </main>
 
@@ -88,6 +107,16 @@
 @code {
     private bool _navigationToggled;
 
+    protected override void OnInitialized()
+    {
+        ApiNotifications.Changed += HandleNotificationChanged;
+    }
+
+    private void HandleNotificationChanged()
+    {
+        StateHasChanged();
+    }
+
     private void ToggleNavigation()
     {
         _navigationToggled = !_navigationToggled;
@@ -96,5 +125,10 @@
     private void CloseNavigation()
     {
         _navigationToggled = false;
+    }
+
+    public void Dispose()
+    {
+        ApiNotifications.Changed -= HandleNotificationChanged;
     }
 }

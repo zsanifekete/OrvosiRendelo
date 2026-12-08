@@ -6,40 +6,74 @@ using System.Text.Json.Serialization;
 
 namespace OrvosiRendelo.Client.Services;
 
-public sealed class ApiClient(HttpClient httpClient)
+public sealed class ApiClient(
+    HttpClient httpClient,
+    ApiNotificationService notifications)
 {
     public Task<TResponse> GetAsync<TResponse>(string requestUri) =>
-        SendForBodyAsync<TResponse>(
-            new HttpRequestMessage(HttpMethod.Get, requestUri));
+        NotifyOnFailureAsync(
+            () => SendForBodyAsync<TResponse>(
+                new HttpRequestMessage(HttpMethod.Get, requestUri)));
 
     public Task<TResponse> PostAsync<TRequest, TResponse>(
         string requestUri,
         TRequest content) =>
-        SendForBodyAsync<TResponse>(
-            new HttpRequestMessage(HttpMethod.Post, requestUri)
-            {
-                Content = JsonContent.Create(content)
-            });
+        NotifyOnFailureAsync(
+            () => SendForBodyAsync<TResponse>(
+                new HttpRequestMessage(HttpMethod.Post, requestUri)
+                {
+                    Content = JsonContent.Create(content)
+                }));
 
     public Task<TResponse> PutAsync<TRequest, TResponse>(
         string requestUri,
         TRequest content) =>
-        SendForBodyAsync<TResponse>(
-            new HttpRequestMessage(HttpMethod.Put, requestUri)
-            {
-                Content = JsonContent.Create(content)
-            });
+        NotifyOnFailureAsync(
+            () => SendForBodyAsync<TResponse>(
+                new HttpRequestMessage(HttpMethod.Put, requestUri)
+                {
+                    Content = JsonContent.Create(content)
+                }));
 
     public Task PatchAsync<TRequest>(string requestUri, TRequest content) =>
-        SendWithoutBodyAsync(
-            new HttpRequestMessage(HttpMethod.Patch, requestUri)
-            {
-                Content = JsonContent.Create(content)
-            });
+        NotifyOnFailureAsync(
+            () => SendWithoutBodyAsync(
+                new HttpRequestMessage(HttpMethod.Patch, requestUri)
+                {
+                    Content = JsonContent.Create(content)
+                }));
 
     public Task DeleteAsync(string requestUri) =>
-        SendWithoutBodyAsync(
-            new HttpRequestMessage(HttpMethod.Delete, requestUri));
+        NotifyOnFailureAsync(
+            () => SendWithoutBodyAsync(
+                new HttpRequestMessage(HttpMethod.Delete, requestUri)));
+
+    private async Task<TResponse> NotifyOnFailureAsync<TResponse>(
+        Func<Task<TResponse>> request)
+    {
+        try
+        {
+            return await request();
+        }
+        catch (ApiException exception)
+        {
+            notifications.ShowError(exception.Message);
+            throw;
+        }
+    }
+
+    private async Task NotifyOnFailureAsync(Func<Task> request)
+    {
+        try
+        {
+            await request();
+        }
+        catch (ApiException exception)
+        {
+            notifications.ShowError(exception.Message);
+            throw;
+        }
+    }
 
     private async Task SendWithoutBodyAsync(HttpRequestMessage request)
     {

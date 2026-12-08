@@ -5,6 +5,7 @@
 @using System.Collections.Generic
 @using System.Globalization
 @using System.Linq
+@using System.Net
 @using Microsoft.AspNetCore.Components
 @using OrvosiRendelo.Shared.DTOs.Patients
 @inject ApiClient Api
@@ -504,7 +505,9 @@
         }
         catch (ApiException exception)
         {
-            deleteError = exception.Message;
+            deleteError = exception.StatusCode == HttpStatusCode.Conflict
+                ? "A beteghez vizsgálat tartozik, ezért nem törölhető. Először töröld a kapcsolódó vizsgálatokat, majd próbáld újra."
+                : exception.Message;
         }
         finally
         {

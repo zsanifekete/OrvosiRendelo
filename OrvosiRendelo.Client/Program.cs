@@ -14,6 +14,7 @@ builder.Services.AddScoped(sp =>
     {
         BaseAddress = new Uri("http://localhost:5189/")
     });
+builder.Services.AddScoped<ApiNotificationService>();
 builder.Services.AddScoped<ApiClient>();
 
 await builder.Build().RunAsync();
