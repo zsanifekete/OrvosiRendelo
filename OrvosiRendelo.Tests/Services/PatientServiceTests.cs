@@ -99,4 +99,64 @@ public class PatientServiceTests
         await Assert.ThrowsAsync<PatientNotFoundException>(
             () => _patientService.GetByIdAsync(nonExistentId));
     }
+
+    [Fact]
+    public async Task CreateAsync_WhenPatientIsValid_CreatesPatient()
+    {
+        // Arrange
+        var dto = new CreatePatientDto
+        {
+            TAJ = "123-456-789",
+            Name = "Teszt Elek",
+            PhoneNumber = "+36301234567",
+            BirthDate = new DateTime(1995, 5, 15),
+            Address = "Debrecen, Teszt utca 10."
+        };
+
+        // Act
+        var result = await _patientService.CreateAsync(dto);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.True(result.Id > 0);
+        Assert.Equal(dto.TAJ, result.TAJ);
+        Assert.Equal(dto.Name, result.Name);
+
+        var savedPatient = await _context.Patients
+            .FirstOrDefaultAsync(patient => patient.TAJ == dto.TAJ);
+
+        Assert.NotNull(savedPatient);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenTAJAlreadyExists_ThrowsPatientAlreadyExistsException()
+    {
+        // Arrange
+        var existingPatient = new Patient
+        {
+            TAJ = "123-456-789",
+            Name = "Meglévő Beteg",
+            PhoneNumber = "+36301234567",
+            BirthDate = new DateTime(1990, 1, 1),
+            Address = "Debrecen, Teszt utca 1."
+        };
+
+        _context.Patients.Add(existingPatient);
+        await _context.SaveChangesAsync();
+
+        var dto = new CreatePatientDto
+        {
+            TAJ = "123-456-789",
+            Name = "Másik Beteg",
+            PhoneNumber = "+36309876543",
+            BirthDate = new DateTime(1995, 5, 15),
+            Address = "Debrecen, Teszt utca 10."
+        };
+
+        // Act & Assert
+        await Assert.ThrowsAsync<PatientAlreadyExistsException>(
+            () => _patientService.CreateAsync(dto));
+
+        Assert.Equal(1, await _context.Patients.CountAsync());
+    }
 }
