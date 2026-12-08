@@ -73,7 +73,7 @@ namespace OrvosiRendelo.API.Migrations
                         .HasColumnType("character varying(250)");
 
                     b.Property<DateTime>("BirthDate")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("date");
 
                     b.Property<string>("Name")
                         .IsRequired()

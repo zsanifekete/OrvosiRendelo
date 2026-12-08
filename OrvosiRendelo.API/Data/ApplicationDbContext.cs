@@ -33,7 +33,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .IsRequired()
                 .HasMaxLength(30);
 
-            entity.Property(p => p.BirthDate)
+            entity.Property(patient => patient.BirthDate)
+                .HasColumnType("date")
                 .IsRequired();
 
             entity.Property(p => p.Address)
