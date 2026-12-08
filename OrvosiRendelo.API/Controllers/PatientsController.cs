@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using OrvosiRendelo.API.Services.Interfaces;
+using OrvosiRendelo.Shared.DTOs.Patients;
 
 namespace OrvosiRendelo.API.Controllers;
 
@@ -7,4 +8,11 @@ namespace OrvosiRendelo.API.Controllers;
 [Route("api/[controller]")]
 public class PatientsController(IPatientService patientService) : ControllerBase
 {
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<PatientDto>>> GetAll()
+    {
+        var patients = await patientService.GetAllAsync();
+
+        return Ok(patients);
+    }
 }
