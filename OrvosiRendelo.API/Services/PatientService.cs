@@ -107,4 +107,27 @@ public class PatientService(ApplicationDbContext context)
             Address = patient.Address
         };
     }
+
+    public async Task DeleteAsync(int id)
+    {
+        var patient = await context.Patients
+            .FirstOrDefaultAsync(patient => patient.Id == id);
+
+        if (patient is null)
+        {
+            throw new PatientNotFoundException(id);
+        }
+
+        var hasExaminations = await context.Examinations
+            .AnyAsync(examination => examination.PatientTAJ == patient.TAJ);
+
+        if (hasExaminations)
+        {
+            throw new PatientHasExaminationsException(id);
+        }
+
+        context.Patients.Remove(patient);
+
+        await context.SaveChangesAsync();
+    }
 }
