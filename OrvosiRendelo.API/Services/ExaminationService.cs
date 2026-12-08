@@ -119,11 +119,20 @@ public class ExaminationService(ApplicationDbContext context)
         };
     }
 
-    public Task DeleteAsync(int id)
+    public async Task DeleteAsync(int id)
     {
-        throw new NotImplementedException();
-    }
+        var examination = await context.Examinations
+            .FirstOrDefaultAsync(examination => examination.Id == id);
 
+        if (examination is null)
+        {
+            throw new ExaminationNotFoundException(id);
+        }
+
+        context.Examinations.Remove(examination);
+
+        await context.SaveChangesAsync();
+    }
 
     public async Task UpdateStatusAsync(int id, UpdateExaminationStatusDto dto)
     {
