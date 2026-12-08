@@ -55,6 +55,13 @@ public class GlobalExceptionHandler : IExceptionHandler
                     exception.Message
                 ),
 
+            ExaminationReportRequiredException =>
+                (
+                    StatusCodes.Status409Conflict,
+                    "Hiányzó zárójelentés",
+                    exception.Message
+                ),
+
             _ =>
                 (
                     StatusCodes.Status500InternalServerError,

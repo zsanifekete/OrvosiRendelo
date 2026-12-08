@@ -150,8 +150,7 @@ public class ExaminationService(ApplicationDbContext context)
         if (dto.Status == ExaminationStatus.Examined &&
             string.IsNullOrWhiteSpace(examination.Report))
         {
-            throw new InvalidOperationException(
-                "A vizsgálat lezárásához zárójelentés szükséges.");
+            throw new ExaminationReportRequiredException();
         }
 
         examination.Status = dto.Status!.Value;
