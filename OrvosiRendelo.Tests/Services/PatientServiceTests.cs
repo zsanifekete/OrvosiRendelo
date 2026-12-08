@@ -62,4 +62,41 @@ public class PatientServiceTests
         Assert.Contains(result, patient => patient.TAJ == "123-456-789");
         Assert.Contains(result, patient => patient.TAJ == "987-654-321");
     }
+
+    [Fact]
+    public async Task GetByIdAsync_WhenPatientExists_ReturnsPatient()
+    {
+        // Arrange
+        var patient = new Patient
+        {
+            TAJ = "123-456-789",
+            Name = "Teszt Elek",
+            PhoneNumber = "+36301234567",
+            BirthDate = new DateTime(1995, 5, 15),
+            Address = "Debrecen, Teszt utca 10."
+        };
+
+        _context.Patients.Add(patient);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _patientService.GetByIdAsync(patient.Id);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(patient.Id, result.Id);
+        Assert.Equal(patient.TAJ, result.TAJ);
+        Assert.Equal(patient.Name, result.Name);
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_WhenPatientDoesNotExist_ThrowsPatientNotFoundException()
+    {
+        // Arrange
+        const int nonExistentId = 999999;
+
+        // Act & Assert
+        await Assert.ThrowsAsync<PatientNotFoundException>(
+            () => _patientService.GetByIdAsync(nonExistentId));
+    }
 }
