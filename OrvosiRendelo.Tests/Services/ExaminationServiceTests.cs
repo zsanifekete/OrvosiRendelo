@@ -321,6 +321,44 @@ public class ExaminationServiceTests
     }
 
     [Fact]
+    public async Task UpdateAsync_WhenExaminedExaminationHasBlankReport_ThrowsAndPreservesReport()
+    {
+        await using var context = TestDbContextFactory.Create();
+
+        var examination = new Examination
+        {
+            PatientTAJ = "123-456-789",
+            Category = ExaminationCategory.General,
+            Severity = SeverityLevel.Mild,
+            Report = "Meglévő zárójelentés.",
+            Status = ExaminationStatus.Examined
+        };
+
+        context.Examinations.Add(examination);
+        await context.SaveChangesAsync();
+
+        var dto = new UpdateExaminationDto
+        {
+            Category = ExaminationCategory.Detailed,
+            Severity = SeverityLevel.Urgent,
+            Report = "   ",
+            PrescribedMedications = "Gyógyszer B"
+        };
+
+        var service = new ExaminationService(context);
+
+        await Assert.ThrowsAsync<ExaminationReportRequiredException>(
+            () => service.UpdateAsync(examination.Id, dto));
+
+        var savedExamination = await context.Examinations
+            .AsNoTracking()
+            .SingleAsync(item => item.Id == examination.Id);
+
+        Assert.Equal("Meglévő zárójelentés.", savedExamination.Report);
+        Assert.Equal(ExaminationStatus.Examined, savedExamination.Status);
+    }
+
+    [Fact]
     public async Task UpdateAsync_WhenExaminationDoesNotExist_ThrowsExaminationNotFoundException()
     {
         await using var context = TestDbContextFactory.Create();

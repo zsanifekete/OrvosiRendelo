@@ -86,6 +86,12 @@ public class ExaminationService(ApplicationDbContext context)
             throw new ExaminationNotFoundException(id);
         }
 
+        if (examination.Status == ExaminationStatus.Examined &&
+            string.IsNullOrWhiteSpace(dto.Report))
+        {
+            throw new ExaminationReportRequiredException();
+        }
+
         examination.Category = dto.Category!.Value;
         examination.Severity = dto.Severity!.Value;
         examination.Report = dto.Report;

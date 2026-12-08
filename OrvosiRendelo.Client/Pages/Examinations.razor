@@ -422,6 +422,14 @@
             return;
         }
 
+        if (editingExamination?.Status == ExaminationStatus.Examined &&
+            string.IsNullOrWhiteSpace(examinationForm.Report))
+        {
+            validationError =
+                "A már kivizsgált vizsgálat zárójelentése nem hagyható üresen.";
+            return;
+        }
+
         examinationForm.PatientTAJ = examinationForm.PatientTAJ.Trim();
         examinationForm.Report = examinationForm.Report?.Trim();
         examinationForm.PrescribedMedications =
