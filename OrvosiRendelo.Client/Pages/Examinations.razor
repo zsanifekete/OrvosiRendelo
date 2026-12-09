@@ -4,6 +4,7 @@
 @using System.Linq
 @using Microsoft.AspNetCore.Components
 @using OrvosiRendelo.Shared.DTOs.Examinations
+@using OrvosiRendelo.Shared.DTOs.Patients
 @using OrvosiRendelo.Shared.Enums
 @inject ApiClient Api
 
@@ -181,6 +182,20 @@
                         <input type="text"
                                placeholder="123-456-789"
                                @bind="examinationForm.PatientTAJ" />
+                        @if (isLoadingPatients)
+                        {
+                            <span>Beteglista betöltése...</span>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(patientLookupError))
+                        {
+                            <span class="form-validation-error">@patientLookupError</span>
+                        }
+                        else if (patients.Count == 0)
+                        {
+                            <span class="form-validation-error">
+                                Előbb vegyél fel legalább egy beteget.
+                            </span>
+                        }
                     </div>
                 }
                 else
@@ -240,7 +255,10 @@
                     </button>
                     <button class="btn-primary"
                             @onclick="SaveExamination"
-                            disabled="@isSaving">
+                            disabled="@(isSaving || (editingExamination is null &&
+                                (isLoadingPatients ||
+                                !string.IsNullOrWhiteSpace(patientLookupError) ||
+                                patients.Count == 0)))">
                         @(isSaving ? "Mentés..." : "Vizsgálat mentése")
                     </button>
                 </div>
@@ -291,6 +309,7 @@
 
 @code {
     private List<ExaminationDto> examinations = new();
+    private List<PatientDto> patients = new();
 
     private CreateExaminationDto examinationForm = new();
     private ExaminationDto? editingExamination;
@@ -301,11 +320,13 @@
     private string categoryFilter = string.Empty;
     private string validationError = string.Empty;
     private string loadError = string.Empty;
+    private string patientLookupError = string.Empty;
     private string deleteError = string.Empty;
     private string actionError = string.Empty;
 
     private bool isModalOpen;
     private bool isLoading = true;
+    private bool isLoadingPatients;
     private bool isSaving;
     private bool isDeleting;
     private int? updatingStatusId;
@@ -346,18 +367,36 @@
             .OrderBy(x => x.Status)
             .ThenByDescending(x => x.Severity);
 
-    private void OpenModal()
+    private async Task OpenModal()
     {
         editingExamination = null;
         examinationForm = new CreateExaminationDto();
         validationError = string.Empty;
         actionError = string.Empty;
         isModalOpen = true;
+        isLoadingPatients = true;
+        patientLookupError = string.Empty;
+        patients.Clear();
+
+        try
+        {
+            patients =
+                await Api.GetAsync<List<PatientDto>>("api/Patients");
+        }
+        catch (ApiException exception)
+        {
+            patientLookupError = exception.Message;
+        }
+        finally
+        {
+            isLoadingPatients = false;
+        }
     }
 
     private void OpenEditModal(ExaminationDto examination)
     {
         editingExamination = examination;
+        patientLookupError = string.Empty;
         examinationForm = new CreateExaminationDto
         {
             PatientTAJ = examination.PatientTAJ,
@@ -412,6 +451,18 @@
                 @"^\d{3}-\d{3}-\d{3}$")))
         {
             validationError = "Adj meg egy érvényes, XXX-XXX-XXX formátumú TAJ-számot.";
+            return;
+        }
+
+        if (editingExamination is null &&
+            !patients.Any(patient =>
+                string.Equals(
+                    patient.TAJ,
+                    examinationForm.PatientTAJ.Trim(),
+                    StringComparison.Ordinal)))
+        {
+            validationError =
+                "A megadott TAJ-számhoz nem tartozik beteg a nyilvántartásban.";
             return;
         }
 
