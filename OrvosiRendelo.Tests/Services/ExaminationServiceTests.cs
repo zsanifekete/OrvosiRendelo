@@ -15,7 +15,9 @@ public class ExaminationServiceTests
     [Theory]
     [InlineData(2, 15)]
     [InlineData(3, 18)]
+    [InlineData(5, 18)]
     [InlineData(6, 21)]
+    [InlineData(7, 21)]
     [InlineData(8, 30)]
     public async Task GetEstimatedWaitingTimeAsync_WhenWorkloadChanges_ReturnsCorrectTime(
         int activeExaminationCount,
@@ -51,6 +53,29 @@ public class ExaminationServiceTests
         var result = await service.GetEstimatedWaitingTimeAsync(examination.Id);
 
         Assert.Equal(expectedWaitingTime, result);
+    }
+
+    [Fact]
+    public async Task GetEstimatedWaitingTimeAsync_WhenControlExaminationAndOneActive_ReturnsTenMinutes()
+    {
+        await using var context = TestDbContextFactory.Create();
+
+        var examination = new Examination
+        {
+            PatientTAJ = "123-456-789",
+            Category = ExaminationCategory.Control,
+            Severity = SeverityLevel.Mild,
+            Status = ExaminationStatus.Registered
+        };
+
+        context.Examinations.Add(examination);
+        await context.SaveChangesAsync();
+
+        var service = new ExaminationService(context);
+
+        var result = await service.GetEstimatedWaitingTimeAsync(examination.Id);
+
+        Assert.Equal(10, result);
     }
 
     [Fact]
