@@ -1,6 +1,7 @@
 ﻿@page "/waiting-time"
 @using System
 @using System.Collections.Generic
+@using System.Globalization
 @using System.Linq
 @using OrvosiRendelo.Shared.DTOs.Examinations
 @using OrvosiRendelo.Shared.Enums
@@ -43,6 +44,35 @@
             <p>A becsült várakozási idők tájékoztató jellegűek.</p>
         </div>
         <div class="waiting-highlight-icon">◷</div>
+    </div>
+
+    <div class="content-card">
+        <div class="list-toolbar">
+            <div>
+                <h2>Kategóriánkénti átlagos várakozás</h2>
+                <p>A várakozó vizsgálatok becsült idejének átlaga vizsgálattípusonként.</p>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Vizsgálattípus</th>
+                        <th>Átlagos várakozás</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var category in Enum.GetValues<ExaminationCategory>())
+                    {
+                        <tr>
+                            <td>@GetCategoryName(category)</td>
+                            <td><strong>@GetCategoryAverageWaitingTime(category)</strong></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 
     <div class="content-card">
@@ -168,6 +198,24 @@
         waitingPatients.Count == 0
             ? 0
             : (int)waitingPatients.Max(x => x.EstimatedWaitingTime);
+
+    private string GetCategoryAverageWaitingTime(
+        ExaminationCategory category)
+    {
+        if (isLoading || !string.IsNullOrEmpty(loadError))
+        {
+            return "—";
+        }
+
+        var estimates = waitingPatients
+            .Where(examination => examination.Category == category)
+            .Select(examination => examination.EstimatedWaitingTime)
+            .ToList();
+
+        return estimates.Count == 0
+            ? "—"
+            : $"{estimates.Average().ToString("0.#", CultureInfo.GetCultureInfo("hu-HU"))} perc";
+    }
 
     private IEnumerable<ExaminationDto> FilteredPatients =>
         waitingPatients
