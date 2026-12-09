@@ -21,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\OrvosiRendelo.Client\OrvosiRendelo.Client.csproj" />
     <ProjectReference Include="..\OrvosiRendelo.API\OrvosiRendelo.API.csproj" />
   </ItemGroup>
 

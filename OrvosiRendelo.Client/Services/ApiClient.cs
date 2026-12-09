@@ -138,7 +138,9 @@ public sealed class ApiClient(
     {
         try
         {
-            return await httpClient.SendAsync(request);
+            return await httpClient.SendAsync(
+                request,
+                HttpCompletionOption.ResponseHeadersRead);
         }
         catch (HttpRequestException exception)
         {
@@ -176,15 +178,24 @@ public sealed class ApiClient(
         }
         catch (HttpRequestException exception)
         {
-            return ApiException.ConnectionFailed(exception);
+            return ApiException.FromResponse(
+                response.StatusCode,
+                problemDetails,
+                exception);
         }
         catch (TaskCanceledException exception)
         {
-            return ApiException.TimedOut(exception);
+            return ApiException.FromResponse(
+                response.StatusCode,
+                problemDetails,
+                exception);
         }
         catch (IOException exception)
         {
-            return ApiException.ConnectionFailed(exception);
+            return ApiException.FromResponse(
+                response.StatusCode,
+                problemDetails,
+                exception);
         }
 
         return ApiException.FromResponse(response.StatusCode, problemDetails);
@@ -218,7 +229,8 @@ public sealed class ApiException : Exception
 
     internal static ApiException FromResponse(
         HttpStatusCode statusCode,
-        ApiClient.ApiProblemDetails? problemDetails)
+        ApiClient.ApiProblemDetails? problemDetails,
+        Exception? innerException = null)
     {
         var messages = new List<string>();
 
@@ -253,7 +265,8 @@ public sealed class ApiException : Exception
 
         return new ApiException(
             $"HTTP {(int)statusCode} {statusCode}: {string.Join(" ", messages)}",
-            statusCode);
+            statusCode,
+            innerException);
     }
 
     internal static ApiException ConnectionFailed(Exception exception) =>
