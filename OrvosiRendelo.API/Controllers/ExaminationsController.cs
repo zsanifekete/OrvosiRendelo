@@ -46,6 +46,7 @@ public class ExaminationsController(
     [ProducesResponseType(typeof(ExaminationDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<ExaminationDto>> Update(
         int id,
         UpdateExaminationDto dto)

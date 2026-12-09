@@ -631,6 +631,15 @@
         }
 
         actionError = string.Empty;
+
+        if (nextStatus == ExaminationStatus.Examined &&
+            string.IsNullOrWhiteSpace(examination.Report))
+        {
+            actionError =
+                "A vizsgálat lezárásához előbb adj meg zárójelentést a szerkesztésnél.";
+            return;
+        }
+
         updatingStatusId = examination.Id;
 
         try
