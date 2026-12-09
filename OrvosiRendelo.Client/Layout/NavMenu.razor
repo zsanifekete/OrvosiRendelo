@@ -6,6 +6,8 @@
     <NavLink class="nav-link"
              href=""
              Match="NavLinkMatch.All"
+             aria-label="Áttekintés"
+             title="Áttekintés"
              @onclick="HandleNavigation">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M3 10.5L12 3L21 10.5V20H14.5V14H9.5V20H3V10.5Z"
@@ -21,6 +23,8 @@
 
     <NavLink class="nav-link"
              href="patients"
+             aria-label="Betegek"
+             title="Betegek"
              @onclick="HandleNavigation">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <circle cx="12" cy="8" r="3.5"
@@ -34,6 +38,8 @@
 
     <NavLink class="nav-link"
              href="examinations"
+             aria-label="Vizsgálatok"
+             title="Vizsgálatok"
              @onclick="HandleNavigation">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M12 4V20M4 12H20"
@@ -48,6 +54,8 @@
 
     <NavLink class="nav-link"
              href="waiting-time"
+             aria-label="Várakozási idő"
+             title="Várakozási idő"
              @onclick="HandleNavigation">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <circle cx="12" cy="12" r="9"

@@ -43,10 +43,16 @@
             <h2>@FormatMetric(waitingPatients.Count) beteg várakozik</h2>
             <p>A becsült várakozási idők tájékoztató jellegűek.</p>
         </div>
-        <div class="waiting-highlight-icon">◷</div>
+        <div class="waiting-highlight-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none">
+                <circle cx="24" cy="24" r="17" stroke="currentColor" stroke-width="2.2" />
+                <path d="M24 14V24L31 28" stroke="currentColor" stroke-width="2.2"
+                      stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+        </div>
     </div>
 
-    <div class="content-card">
+    <div class="content-card waiting-category-card">
         <div class="list-toolbar">
             <div>
                 <h2>Kategóriánkénti átlagos várakozás</h2>
@@ -75,7 +81,7 @@
         </div>
     </div>
 
-    <div class="content-card">
+    <div class="content-card waiting-list-card">
         <div class="list-toolbar">
             <div>
                 <h2>Várakozó betegek</h2>

@@ -2,26 +2,34 @@
 @implements IDisposable
 @inject ApiNotificationService ApiNotifications
 
-<div class="app-layout @(_navigationToggled ? "navigation-toggled" : "")">
+<div class="app-layout @(!_desktopSidebarPinnedOpen ? "desktop-sidebar-collapsed" : "") @(_desktopSidebarHoverDismissed ? "desktop-sidebar-hover-dismissed" : "") @(_mobileMenuOpen ? "mobile-menu-open" : "")"
+     @onkeydown="HandleLayoutKeyDown">
 
-    @if (_navigationToggled)
+    @if (_mobileMenuOpen)
     {
         <button class="sidebar-backdrop"
                 type="button"
                 aria-label="Navigáció bezárása"
-                @onclick="ToggleNavigation">
+                @onclick="CloseMobileMenu">
         </button>
     }
 
-    <aside id="app-sidebar" class="app-sidebar">
+    <aside id="app-sidebar"
+           class="app-sidebar"
+           aria-label="Fő navigáció"
+           @onmouseenter="HandleSidebarPointerEnter"
+           @onmouseleave="HandleSidebarPointerLeave"
+           @onfocusout="HandleSidebarFocusOut">
 
         <div class="sidebar-brand">
             <div class="brand-icon">
                 <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-                    <path d="M20 9V31M9 20H31"
+                    <path d="M10 8V15A7 7 0 0 0 24 15V8M10 8V6M24 8V6M17 22V25A6 6 0 0 0 29 25V22"
                           stroke="currentColor"
-                          stroke-width="4"
+                          stroke-width="2.5"
                           stroke-linecap="round" />
+                    <circle cx="29" cy="20" r="2.5"
+                            stroke="currentColor" stroke-width="2.5" />
                 </svg>
             </div>
 
@@ -29,11 +37,29 @@
                 <span class="brand-name">OrvosiRendelő</span>
                 <span class="brand-subtitle">Egészségügyi adminisztráció</span>
             </div>
+
+            <button class="sidebar-toggle"
+                    type="button"
+                    aria-label="@(_desktopSidebarPinnedOpen ? "Oldalsáv összecsukása" : "Oldalsáv nyitva tartása")"
+                    aria-pressed="@(_desktopSidebarPinnedOpen ? "true" : "false")"
+                    title="@(_desktopSidebarPinnedOpen ? "Oldalsáv összecsukása" : "Oldalsáv nyitva tartása")"
+                    @onclick="ToggleDesktopSidebar">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    @if (_desktopSidebarPinnedOpen)
+                    {
+                        <path d="M6 12H18" />
+                    }
+                    else
+                    {
+                        <path d="M12 6V18M6 12H18" />
+                    }
+                </svg>
+            </button>
         </div>
 
         <div class="sidebar-divider"></div>
 
-        <NavMenu OnNavigate="CloseNavigation" />
+        <NavMenu OnNavigate="CloseMobileMenu" />
 
         <div class="sidebar-footer">
             <span class="footer-indicator"></span>
@@ -51,10 +77,10 @@
 
             <button class="navigation-toggle"
                     type="button"
-                    aria-label="Navigáció megnyitása vagy összecsukása"
+                    aria-label="@(_mobileMenuOpen ? "Navigáció bezárása" : "Navigáció megnyitása")"
                     aria-controls="app-sidebar"
-                    aria-expanded="@_navigationToggled"
-                    @onclick="ToggleNavigation">
+                    aria-expanded="@(_mobileMenuOpen ? "true" : "false")"
+                    @onclick="ToggleMobileMenu">
                 <span></span>
                 <span></span>
                 <span></span>
@@ -105,7 +131,9 @@
 </div>
 
 @code {
-    private bool _navigationToggled;
+    private bool _desktopSidebarPinnedOpen = true;
+    private bool _desktopSidebarHoverDismissed;
+    private bool _mobileMenuOpen;
 
     protected override void OnInitialized()
     {
@@ -117,14 +145,43 @@
         StateHasChanged();
     }
 
-    private void ToggleNavigation()
+    private void ToggleDesktopSidebar()
     {
-        _navigationToggled = !_navigationToggled;
+        _desktopSidebarPinnedOpen = !_desktopSidebarPinnedOpen;
+        _desktopSidebarHoverDismissed = !_desktopSidebarPinnedOpen;
     }
 
-    private void CloseNavigation()
+    private void HandleSidebarPointerEnter()
     {
-        _navigationToggled = false;
+        _desktopSidebarHoverDismissed = false;
+    }
+
+    private void HandleSidebarPointerLeave()
+    {
+        _desktopSidebarHoverDismissed = false;
+    }
+
+    private void HandleSidebarFocusOut(FocusEventArgs args)
+    {
+        _desktopSidebarHoverDismissed = false;
+    }
+
+    private void ToggleMobileMenu()
+    {
+        _mobileMenuOpen = !_mobileMenuOpen;
+    }
+
+    private void CloseMobileMenu()
+    {
+        _mobileMenuOpen = false;
+    }
+
+    private void HandleLayoutKeyDown(KeyboardEventArgs args)
+    {
+        if (_mobileMenuOpen && args.Key == "Escape")
+        {
+            CloseMobileMenu();
+        }
     }
 
     public void Dispose()

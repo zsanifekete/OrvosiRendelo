@@ -21,7 +21,13 @@
         </div>
 
         <div class="dashboard-date">
-            <span class="date-icon">▦</span>
+            <svg class="date-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3.5" y="5" width="17" height="16" rx="2.5"
+                      stroke="currentColor" stroke-width="1.7" />
+                <path d="M8 3.5V7M16 3.5V7M4 9.5H20M8 13H8.01M12 13H12.01M16 13H16.01M8 17H8.01M12 17H12.01"
+                      stroke="currentColor" stroke-width="1.7"
+                      stroke-linecap="round" />
+            </svg>
             <span>@DateTime.Today.ToString("yyyy. MMMM d.", new CultureInfo("hu-HU"))</span>
         </div>
     </section>
@@ -34,8 +40,12 @@
         </div>
         <div class="welcome-icon">
             <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                <path d="M32 10V54M10 32H54" stroke="currentColor"
-                      stroke-width="7" stroke-linecap="round" />
+                <path d="M32 53S12 41 12 27.5A10.5 10.5 0 0 1 32 22a10.5 10.5 0 0 1 20 5.5C52 41 32 53 32 53Z"
+                      stroke="currentColor" stroke-width="2.5"
+                      stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M17 33H25L29 25L36 41L40 33H47"
+                      stroke="currentColor" stroke-width="2.5"
+                      stroke-linecap="round" stroke-linejoin="round" />
             </svg>
         </div>
     </div>
@@ -45,7 +55,13 @@
         <article class="stat-card">
             <div class="stat-top">
                 <span class="stat-label">Összes beteg</span>
-                <span class="stat-icon stat-icon-teal">♙</span>
+                <span class="stat-icon stat-icon-teal">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="8" r="3.2" stroke="currentColor" stroke-width="1.8" />
+                        <path d="M5.5 20C5.5 16.5 8.2 14 12 14S18.5 16.5 18.5 20"
+                              stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                    </svg>
+                </span>
             </div>
             <div class="stat-value">@FormatMetric(patients.Count)</div>
             <div class="stat-caption">Nyilvántartott beteg</div>
@@ -54,7 +70,14 @@
         <article class="stat-card">
             <div class="stat-top">
                 <span class="stat-label">Összes vizsgálat</span>
-                <span class="stat-icon stat-icon-blue">✚</span>
+                <span class="stat-icon stat-icon-blue">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="5" y="3.5" width="14" height="17" rx="2"
+                              stroke="currentColor" stroke-width="1.8" />
+                        <path d="M12 8V16M8 12H16"
+                              stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                    </svg>
+                </span>
             </div>
             <div class="stat-value">@FormatMetric(examinations.Count)</div>
             <div class="stat-caption">Nyilvántartott vizsgálat</div>
@@ -63,7 +86,15 @@
         <article class="stat-card">
             <div class="stat-top">
                 <span class="stat-label">Várakozó betegek</span>
-                <span class="stat-icon stat-icon-orange">◷</span>
+                <span class="stat-icon stat-icon-orange">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="12" r="8.5"
+                                stroke="currentColor" stroke-width="1.8" />
+                        <path d="M12 7V12L15.5 14"
+                              stroke="currentColor" stroke-width="1.8"
+                              stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </span>
             </div>
             <div class="stat-value">@FormatMetric(WaitingExaminations.Count)</div>
             <div class="stat-caption">Regisztrálva, vizsgálatra vár</div>
@@ -72,7 +103,15 @@
         <article class="stat-card">
             <div class="stat-top">
                 <span class="stat-label">Lezárt vizsgálatok</span>
-                <span class="stat-icon stat-icon-green">✓</span>
+                <span class="stat-icon stat-icon-green">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="12" r="8.5"
+                                stroke="currentColor" stroke-width="1.8" />
+                        <path d="M8 12.2L10.7 15L16.3 9.5"
+                              stroke="currentColor" stroke-width="1.8"
+                              stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </span>
             </div>
             <div class="stat-value">@FormatMetric(examinations.Count(x => x.Status == ExaminationStatus.Examined))</div>
             <div class="stat-caption">Megvizsgálva</div>

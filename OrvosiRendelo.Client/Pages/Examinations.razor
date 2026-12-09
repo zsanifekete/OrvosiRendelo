@@ -10,7 +10,7 @@
 
 <PageTitle>Vizsgálatok | OrvosiRendelő</PageTitle>
 
-<div class="patients-page">
+<div class="patients-page examinations-page">
     <div class="page-heading">
         <div>
             <span class="page-eyebrow">BETEGELLÁTÁS</span>
@@ -43,27 +43,35 @@
     </div>
 
     <div class="content-card">
-        <div class="list-toolbar">
-            <div class="search-field">
-                <input type="text"
-                       placeholder="Keresés TAJ-szám alapján..."
-                       @bind="searchTerm"
-                       @bind:event="oninput" />
+        <div class="list-toolbar examination-toolbar">
+            <div class="toolbar-copy">
+                <h2>Vizsgálati lista</h2>
+                <p>Keresés TAJ-szám, státusz vagy vizsgálattípus alapján.</p>
             </div>
 
-            <select @bind="statusFilter">
-                <option value="">Minden státusz</option>
-                <option value="Registered">Regisztrálva</option>
-                <option value="InProgress">Folyamatban</option>
-                <option value="Examined">Megvizsgálva</option>
-            </select>
+            <div class="list-filters">
+                <div class="search-field">
+                    <input type="text"
+                           aria-label="Keresés TAJ-szám alapján"
+                           placeholder="Keresés TAJ-szám alapján..."
+                           @bind="searchTerm"
+                           @bind:event="oninput" />
+                </div>
 
-            <select @bind="categoryFilter">
-                <option value="">Minden kategória</option>
-                <option value="General">Általános vizsgálat</option>
-                <option value="Control">Kontrollvizsgálat</option>
-                <option value="Detailed">Részletes vizsgálat</option>
-            </select>
+                <select aria-label="Szűrés státusz szerint" @bind="statusFilter">
+                    <option value="">Minden státusz</option>
+                    <option value="Registered">Regisztrálva</option>
+                    <option value="InProgress">Folyamatban</option>
+                    <option value="Examined">Megvizsgálva</option>
+                </select>
+
+                <select aria-label="Szűrés vizsgálattípus szerint" @bind="categoryFilter">
+                    <option value="">Minden kategória</option>
+                    <option value="General">Általános vizsgálat</option>
+                    <option value="Control">Kontrollvizsgálat</option>
+                    <option value="Detailed">Részletes vizsgálat</option>
+                </select>
+            </div>
         </div>
 
         <div class="table-responsive">
@@ -112,6 +120,7 @@
                                     </span>
                                 </td>
                                 <td>
+                                    <div class="table-actions">
                                     <button type="button"
                                             class="btn-secondary"
                                             @onclick="() => OpenEditModal(examination)"
@@ -133,6 +142,7 @@
                                             disabled="@(isSaving || isDeleting || updatingStatusId is not null)">
                                         Törlés
                                     </button>
+                                    </div>
                                 </td>
                             </tr>
                         }
