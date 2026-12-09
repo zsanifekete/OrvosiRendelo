@@ -318,6 +318,9 @@
 }
 
 @code {
+    [SupplyParameterFromQuery(Name = "action")]
+    public string? Action { get; set; }
+
     private List<ExaminationDto> examinations = new();
     private List<PatientDto> patients = new();
 
@@ -355,6 +358,14 @@
         finally
         {
             isLoading = false;
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Action == "new")
+        {
+            await OpenModal();
         }
     }
 

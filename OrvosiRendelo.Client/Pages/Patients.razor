@@ -7,6 +7,7 @@
 @using System.Linq
 @using System.Net
 @using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
 @using OrvosiRendelo.Shared.DTOs.Patients
 @inject ApiClient Api
 
@@ -49,6 +50,7 @@
             <div class="search-field">
                 <input type="text"
                        placeholder="Keresés..."
+                       @ref="searchInput"
                        @bind="searchTerm"
                        @bind:event="oninput" />
             </div>
@@ -267,6 +269,10 @@
 
 
 @code {
+    [SupplyParameterFromQuery(Name = "action")]
+    public string? Action { get; set; }
+
+    private ElementReference searchInput;
     private string searchTerm = string.Empty;
     private string birthDateText = string.Empty;
     private string validationMessage = string.Empty;
@@ -282,6 +288,7 @@
     private List<PatientDto> patients = new();
     private PatientDto? editingPatient;
     private PatientDto? patientToDelete;
+    private bool focusSearchAfterRender;
 
     protected override async Task OnInitializedAsync()
     {
@@ -297,6 +304,31 @@
         {
             isLoading = false;
         }
+    }
+
+    protected override Task OnParametersSetAsync()
+    {
+        if (Action == "new")
+        {
+            OpenNewPatientForm();
+        }
+        else if (Action == "search")
+        {
+            focusSearchAfterRender = true;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!focusSearchAfterRender)
+        {
+            return;
+        }
+
+        focusSearchAfterRender = false;
+        await searchInput.FocusAsync();
     }
 
     private List<PatientDto> FilteredPatients =>
