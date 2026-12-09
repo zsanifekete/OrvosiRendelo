@@ -22,9 +22,23 @@
             <p>A rendelőben nyilvántartott betegek kezelése.</p>
         </div>
 
-        <button type="button" class="btn-primary" @onclick="OpenNewPatientForm">
-            + Új beteg
-        </button>
+        <div class="page-heading-actions">
+            <button type="button"
+                    class="btn-secondary refresh-button"
+                    @onclick="RefreshPatients"
+                    disabled="@isLoading"
+                    aria-label="Beteglista frissítése">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M20 11a8 8 0 0 0-14.9-4M4 4v4h4M4 13a8 8 0 0 0 14.9 4M20 20v-4h-4"
+                          stroke="currentColor" stroke-width="1.8"
+                          stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                @(isRefreshing ? "Frissítés..." : "Frissítés")
+            </button>
+            <button type="button" class="btn-primary" @onclick="OpenNewPatientForm">
+                + Új beteg
+            </button>
+        </div>
     </div>
 
     <div class="patient-summary">
@@ -281,6 +295,7 @@
 
     private bool showPatientForm;
     private bool isLoading = true;
+    private bool isRefreshing;
     private bool isSaving;
     private bool isDeleting;
 
@@ -290,8 +305,19 @@
     private PatientDto? patientToDelete;
     private bool focusSearchAfterRender;
 
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync() => LoadPatientsAsync();
+
+    private async Task LoadPatientsAsync(bool isManualRefresh = false)
     {
+        if (isManualRefresh && isLoading)
+        {
+            return;
+        }
+
+        isLoading = true;
+        isRefreshing = isManualRefresh;
+        loadError = string.Empty;
+
         try
         {
             patients = await Api.GetAsync<List<PatientDto>>("api/Patients");
@@ -303,8 +329,11 @@
         finally
         {
             isLoading = false;
+            isRefreshing = false;
         }
     }
+
+    private Task RefreshPatients() => LoadPatientsAsync(isManualRefresh: true);
 
     protected override Task OnParametersSetAsync()
     {

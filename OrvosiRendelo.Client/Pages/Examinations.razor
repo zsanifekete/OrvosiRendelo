@@ -18,9 +18,23 @@
             <p>A rendelő vizsgálatainak nyilvántartása és kezelése.</p>
         </div>
 
-        <button class="btn-primary" @onclick="OpenModal">
-            + Új vizsgálat
-        </button>
+        <div class="page-heading-actions">
+            <button type="button"
+                    class="btn-secondary refresh-button"
+                    @onclick="RefreshExaminations"
+                    disabled="@isLoading"
+                    aria-label="Vizsgálati lista frissítése">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M20 11a8 8 0 0 0-14.9-4M4 4v4h4M4 13a8 8 0 0 0 14.9 4M20 20v-4h-4"
+                          stroke="currentColor" stroke-width="1.8"
+                          stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                @(isRefreshing ? "Frissítés..." : "Frissítés")
+            </button>
+            <button type="button" class="btn-primary" @onclick="OpenModal">
+                + Új vizsgálat
+            </button>
+        </div>
     </div>
 
     <div class="patient-summary">
@@ -339,13 +353,25 @@
 
     private bool isModalOpen;
     private bool isLoading = true;
+    private bool isRefreshing;
     private bool isLoadingPatients;
     private bool isSaving;
     private bool isDeleting;
     private int? updatingStatusId;
 
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync() => LoadExaminationsAsync();
+
+    private async Task LoadExaminationsAsync(bool isManualRefresh = false)
     {
+        if (isManualRefresh && isLoading)
+        {
+            return;
+        }
+
+        isLoading = true;
+        isRefreshing = isManualRefresh;
+        loadError = string.Empty;
+
         try
         {
             examinations =
@@ -358,8 +384,12 @@
         finally
         {
             isLoading = false;
+            isRefreshing = false;
         }
     }
+
+    private Task RefreshExaminations() =>
+        LoadExaminationsAsync(isManualRefresh: true);
 
     protected override async Task OnParametersSetAsync()
     {
